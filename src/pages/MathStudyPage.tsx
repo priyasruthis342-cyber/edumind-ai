@@ -2,11 +2,12 @@ import { useState, useRef, useEffect, type DragEvent } from 'react';
 import {
   Calculator, Sparkles, Award, Camera, ImagePlus,
   FileUp, Loader2, BookOpen, Lightbulb,
-  Check, FileText, Image as ImageIcon, Sparkle, X, CheckCircle2
+  Check, FileText, Image as ImageIcon, Sparkle, X, CheckCircle2, RefreshCw
 } from 'lucide-react';
 import { useApp } from '@/context/useApp';
 import {
   solveMathQuestion,
+  pingBackendHealth,
   type MathSolveResponse
 } from '@/lib/geminiApi';
 import { extractTextFromFile, renderPdfFirstPageAsBase64 } from '@/lib/extractText';
@@ -36,6 +37,51 @@ const PRESET_MATH_QUESTIONS: Record<string, { label: string; question: string }[
   ]
 };
 
+/**
+ * Rapid client-side image downscaling and compression before upload.
+ * Reduces 5MB-10MB mobile camera photos to ~100-200KB for near-instant upload.
+ */
+async function compressImageToDataUrl(file: File, maxDim = 1280, quality = 0.82): Promise<string> {
+  return new Promise((resolve) => {
+    const img = new Image();
+    const url = URL.createObjectURL(file);
+    img.onload = () => {
+      URL.revokeObjectURL(url);
+      let { width, height } = img;
+      if (width > maxDim || height > maxDim) {
+        if (width > height) {
+          height = Math.round((height * maxDim) / width);
+          width = maxDim;
+        } else {
+          width = Math.round((width * maxDim) / height);
+          height = maxDim;
+        }
+      }
+      const canvas = document.createElement('canvas');
+      canvas.width = width;
+      canvas.height = height;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result as string);
+        reader.readAsDataURL(file);
+        return;
+      }
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillRect(0, 0, width, height);
+      ctx.drawImage(img, 0, 0, width, height);
+      resolve(canvas.toDataURL('image/jpeg', quality));
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result as string);
+      reader.readAsDataURL(file);
+    };
+    img.src = url;
+  });
+}
+
 export function MathStudyPage() {
   const { language: globalLanguage, setLanguage } = useApp();
   const [selectedLanguage, setSelectedLanguage] = useState<string>(globalLanguage || 'en');
@@ -58,13 +104,18 @@ export function MathStudyPage() {
   // AI Maths Teacher Lesson State
   const [whiteboardLesson, setWhiteboardLesson] = useState<MathSolveResponse | null>(null);
   const [loading, setLoading] = useState(false);
-  const [isSimplerLoading, setIsSimplerLoading] = useState(false);
+  const [loadingElapsed, setLoadingElapsed] = useState(0);
   const [uploadStatus, setUploadStatus] = useState('');
   const [error, setError] = useState<string | null>(null);
 
   // Presets
   const presets = PRESET_MATH_QUESTIONS[selectedLanguage] || PRESET_MATH_QUESTIONS.en;
   const isTamilMode = selectedLanguage === 'ta';
+
+  // Early wakeup for sleeping Render backend on page load
+  useEffect(() => {
+    void pingBackendHealth();
+  }, []);
 
   // Sync with global language changes
   useEffect(() => {
@@ -73,7 +124,23 @@ export function MathStudyPage() {
     }
   }, [globalLanguage]);
 
-  // Handle Box 1: Question file selection
+  // Loading elapsed timer
+  useEffect(() => {
+    let timer: NodeJS.Timeout | null = null;
+    if (loading) {
+      setLoadingElapsed(0);
+      timer = setInterval(() => {
+        setLoadingElapsed((prev) => prev + 1);
+      }, 1000);
+    } else {
+      setLoadingElapsed(0);
+    }
+    return () => {
+      if (timer) clearInterval(timer);
+    };
+  }, [loading]);
+
+  // Handle Box 1: Question file selection with auto-compression
   const handleQuestionFileSelected = async (file: File) => {
     setQuestionFile(file);
     setError(null);
@@ -86,7 +153,6 @@ export function MathStudyPage() {
         if (base64) {
           setQuestionBase64(base64);
         } else {
-          // If visual render fails, extract text
           const extracted = await extractTextFromFile(file, (s) => setUploadStatus(s), selectedLanguage);
           if (extracted.text) {
             setInputQuestion(extracted.text);
@@ -98,23 +164,32 @@ export function MathStudyPage() {
         setUploadStatus('');
       }
     } else {
-      const reader = new FileReader();
-      reader.onload = () => {
-        setQuestionBase64(reader.result as string);
-      };
-      reader.readAsDataURL(file);
+      setUploadStatus(isTamilMode ? 'படத்தை விரைவாக சுருக்குகிறது...' : 'Optimizing photo for fast solving...');
+      try {
+        const compressed = await compressImageToDataUrl(file);
+        setQuestionBase64(compressed);
+      } catch (err) {
+        const reader = new FileReader();
+        reader.onload = () => setQuestionBase64(reader.result as string);
+        reader.readAsDataURL(file);
+      } finally {
+        setUploadStatus('');
+      }
     }
   };
 
-  // Handle Box 2: Student answer file selection
-  const handleStudentAnswerFileSelected = (file: File) => {
+  // Handle Box 2: Student answer file selection with auto-compression
+  const handleStudentAnswerFileSelected = async (file: File) => {
     setStudentAnswerFile(file);
     setError(null);
-    const reader = new FileReader();
-    reader.onload = () => {
-      setStudentAnswerBase64(reader.result as string);
-    };
-    reader.readAsDataURL(file);
+    try {
+      const compressed = await compressImageToDataUrl(file);
+      setStudentAnswerBase64(compressed);
+    } catch (err) {
+      const reader = new FileReader();
+      reader.onload = () => setStudentAnswerBase64(reader.result as string);
+      reader.readAsDataURL(file);
+    }
   };
 
   // Main Solver: Calls /api/solve and opens the classroom whiteboard
@@ -131,19 +206,29 @@ export function MathStudyPage() {
       return;
     }
 
-    if (isSimpler) {
-      setIsSimplerLoading(true);
-    } else {
-      setLoading(true);
+    setLoading(true);
+    if (!isSimpler) {
       setWhiteboardLesson(null);
     }
     setError(null);
 
+    // Timeout safety to prevent endless hanging on cold start
+    let timeoutOccurred = false;
+    const timeoutTimer = setTimeout(() => {
+      timeoutOccurred = true;
+      setLoading(false);
+      setError(
+        isTamilMode
+          ? 'ஆசிரியை கரும்பலகைக்கு வர சிறிது தாமதமாகிறது (சர்வர் துவக்கம்). தயவுசெய்து "மீண்டும் முயற்சிக்க" பொத்தானை அழுத்தவும்.'
+          : 'Connecting to AI teacher took a bit longer (server cold start). Please click Retry to continue.'
+      );
+    }, 38000);
+
     try {
       setUploadStatus(
-        isSimpler
-          ? (isTamilMode ? 'கரும்பலகை அழிக்கப்பட்டு மிக எளிய விளக்கம் தயாராகிறது...' : 'Erasing board... preparing simpler explanation...')
-          : (isTamilMode ? 'AI ஆசிரியை கணக்கை படித்து கரும்பலகைக்கு தயாராகிறார்...' : 'AI Teacher reading problem and preparing chalkboard lesson...')
+        isTamilMode
+          ? 'ஆசிரியை கணக்கை படித்து கரும்பலகைக்கு தயாராகிறார்...'
+          : 'AI Teacher reading problem and preparing chalkboard lesson...'
       );
 
       const resp = await solveMathQuestion({
@@ -154,20 +239,32 @@ export function MathStudyPage() {
         language: selectedLanguage
       });
 
-      setWhiteboardLesson(resp);
+      if (!timeoutOccurred) {
+        clearTimeout(timeoutTimer);
+        setWhiteboardLesson(resp);
 
-      setTimeout(() => {
-        const boardEl = document.getElementById('whiteboard-solution-area');
-        if (boardEl) boardEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      }, 150);
-
+        setTimeout(() => {
+          const boardEl = document.getElementById('whiteboard-solution-area');
+          if (boardEl) boardEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }, 150);
+      }
     } catch (err: any) {
-      console.error('solveMathQuestion error:', err);
-      setError(err?.message || (isTamilMode ? 'கணக்கை தீர்க்க முடியவில்லை. தயவுசெய்து மீண்டும் முயற்சிக்கவும்.' : 'Could not solve maths question. Please check connection.'));
+      if (!timeoutOccurred) {
+        clearTimeout(timeoutTimer);
+        console.error('solveMathQuestion error:', err);
+        setError(
+          err?.message ||
+            (isTamilMode
+              ? 'கணக்கை தீர்க்க முடியவில்லை. தயவுசெய்து மீண்டும் முயற்சிக்கவும்.'
+              : 'Could not solve maths question. Please check connection and try again.')
+        );
+      }
     } finally {
-      setLoading(false);
-      setIsSimplerLoading(false);
-      setUploadStatus('');
+      if (!timeoutOccurred) {
+        clearTimeout(timeoutTimer);
+        setLoading(false);
+        setUploadStatus('');
+      }
     }
   };
 
@@ -196,8 +293,8 @@ export function MathStudyPage() {
                 />
               </div>
               <span className="absolute -bottom-2 -right-1 flex h-4 w-4">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-                <span className="relative inline-flex rounded-full h-4 w-4 bg-emerald-500 border-2 border-white"></span>
+                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
+                <span className="relative inline-flex rounded-full h-4 w-4 bg-emerald-500 border-2 border-white" />
               </span>
             </div>
 
@@ -426,7 +523,7 @@ export function MathStudyPage() {
             </button>
           </div>
 
-          {/* Optional Question Text Input / Override */}
+          {/* Optional Question Text Input */}
           <div className="mt-3 pt-2">
             <input
               type="text"
@@ -478,7 +575,7 @@ export function MathStudyPage() {
             e.preventDefault();
             setIsAnswerDragging(false);
             if (e.dataTransfer.files && e.dataTransfer.files[0]) {
-              handleStudentAnswerFileSelected(e.dataTransfer.files[0]);
+              void handleStudentAnswerFileSelected(e.dataTransfer.files[0]);
             }
           }}
           className={`flex flex-col justify-between p-5 rounded-3xl border-2 transition-all shadow-sm ${
@@ -604,7 +701,7 @@ export function MathStudyPage() {
             ref={studentAnswerFileInputRef}
             onChange={(e) => {
               if (e.target.files && e.target.files[0]) {
-                handleStudentAnswerFileSelected(e.target.files[0]);
+                void handleStudentAnswerFileSelected(e.target.files[0]);
               }
             }}
             accept="image/*"
@@ -615,7 +712,7 @@ export function MathStudyPage() {
             ref={studentAnswerCameraInputRef}
             onChange={(e) => {
               if (e.target.files && e.target.files[0]) {
-                handleStudentAnswerFileSelected(e.target.files[0]);
+                void handleStudentAnswerFileSelected(e.target.files[0]);
               }
             }}
             accept="image/*"
@@ -639,7 +736,11 @@ export function MathStudyPage() {
           {loading ? (
             <>
               <Loader2 className="h-6 w-6 animate-spin" />
-              <span>{isTamilMode ? 'ஆசிரியை கணக்கை படித்து தீர்க்கிறார்...' : 'Teacher reading & solving on whiteboard...'}</span>
+              <span>
+                {isTamilMode
+                  ? `ஆசிரியை கணக்கை படித்து தீர்க்கிறார்... (${loadingElapsed}s)`
+                  : `Teacher reading & solving on whiteboard... (${loadingElapsed}s)`}
+              </span>
             </>
           ) : (
             <>
@@ -691,14 +792,13 @@ export function MathStudyPage() {
 
       {/* ─────────────────────────────────────────────────────────────
           5. LIVE CLASSROOM WHITEBOARD SECTION
+          EXACTLY ONE WHITEBOARD IN THE DOM. NO SECOND OR PLACEHOLDER BOARD.
       ───────────────────────────────────────────────────────────── */}
       {whiteboardLesson && (
         <div id="whiteboard-solution-area" className="w-full pt-6">
           <MathWhiteboard
             lesson={whiteboardLesson}
-            onNotUnderstood={() => handleSolveWithWhiteboard(true)}
             onUnderstood={() => {}}
-            isSimplerLoading={isSimplerLoading}
             language={selectedLanguage}
           />
         </div>

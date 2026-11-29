@@ -263,7 +263,7 @@ export async function fetchGeminiChat(
  * Ultra-fast server-side Gemini Vision OCR for textbook pages, notes & camera scans.
  * Bypasses heavy mobile WASM downloads and extracts text in ~1-2 seconds.
  */
-export async function extractImageWithGemini(file: Blob | File, language = 'en'): Promise<string> {
+export async function extractImageWithGemini(file: Blob | File): Promise<string> {
   const base64 = await new Promise<string>((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => resolve(reader.result as string);
@@ -279,7 +279,7 @@ export async function extractImageWithGemini(file: Blob | File, language = 'en')
     const res = await fetch(`${BACKEND_URL}/api/gemini/extract-image-text`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ imageBase64: base64, mimeType, language }),
+      body: JSON.stringify({ imageBase64: base64, mimeType }),
       signal: controller.signal,
     });
     clearTimeout(timeoutId);
@@ -430,6 +430,8 @@ export interface MathSolveUserFeedback {
 
 export interface MathSolveResponse {
   success: boolean;
+  boardLanguage?: 'ta' | 'en';
+  speechLanguage?: 'ta' | 'en';
   questionTitle: string;
   intro: string;
   userFeedback?: MathSolveUserFeedback;
@@ -439,12 +441,37 @@ export interface MathSolveResponse {
   error?: string;
 }
 
+const audioBlobCache = new Map<string, string>();
+
+/**
+ * Prefetch female teacher audio in the background for instant playback
+ */
+export async function prefetchTeacherAudio(text: string, language = 'ta'): Promise<void> {
+  if (!text || !text.trim()) return;
+  const cacheKey = `${language}:${text.trim()}`;
+  if (audioBlobCache.has(cacheKey)) return;
+
+  try {
+    const url = await fetchTeacherAudioUrl(text, language);
+    if (url) {
+      audioBlobCache.set(cacheKey, url);
+    }
+  } catch (e) {
+    // Non-blocking prefetch
+  }
+}
+
 /**
  * Synthesizes female neural audio from backend for the AI Maths Teacher.
  * Returns audio object URL or null if fallback to browser speech is needed.
  */
 export async function fetchTeacherAudioUrl(text: string, language = 'ta'): Promise<string | null> {
   if (!text || !text.trim()) return null;
+  const cacheKey = `${language}:${text.trim()}`;
+  if (audioBlobCache.has(cacheKey)) {
+    return audioBlobCache.get(cacheKey)!;
+  }
+
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), 12000);
 
@@ -468,7 +495,9 @@ export async function fetchTeacherAudioUrl(text: string, language = 'ta'): Promi
     if (res && res.ok) {
       const blob = await res.blob();
       if (blob && blob.size > 150) {
-        return URL.createObjectURL(blob);
+        const url = URL.createObjectURL(blob);
+        audioBlobCache.set(cacheKey, url);
+        return url;
       }
     }
     return null;
@@ -476,6 +505,57 @@ export async function fetchTeacherAudioUrl(text: string, language = 'ta'): Promi
     clearTimeout(timeoutId);
     console.warn('Backend TTS fetch note:', err);
     return null;
+  }
+}
+
+/**
+ * Re-explains ONLY the question or the specific step in an easier way with an everyday analogy.
+ */
+export async function reExplainStep(params: {
+  questionTitle: string;
+  isQuestion: boolean;
+  stepIndex?: number;
+  currentBoard?: string;
+  previousSpeech?: string;
+  language?: string;
+  boardLanguage?: string;
+}): Promise<{ success: boolean; board: string; speech: string }> {
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), 20000);
+
+  try {
+    const res = await fetch(`${BACKEND_URL}/api/solve/re-explain`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(params),
+      signal: controller.signal
+    });
+    clearTimeout(timeoutId);
+
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.error || `Re-explain failed (${res.status})`);
+    }
+
+    return await res.json();
+  } catch (err) {
+    clearTimeout(timeoutId);
+    throw err;
+  }
+}
+
+/**
+ * Lightweight health check to wake up sleeping backend on page mount
+ */
+export async function pingBackendHealth(): Promise<boolean> {
+  try {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 5000);
+    const res = await fetch(`${BACKEND_URL}/api/health`, { method: 'GET', signal: controller.signal });
+    clearTimeout(timer);
+    return res.ok;
+  } catch (e) {
+    return false;
   }
 }
 

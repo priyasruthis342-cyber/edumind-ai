@@ -8,34 +8,36 @@ import {
   Sparkles,
   ChevronRight,
   ChevronLeft,
-  GraduationCap,
   BookOpen,
   Volume2,
   VolumeX,
   Play,
   Pause,
   RotateCcw,
-  Gauge
+  Gauge,
+  Check
 } from 'lucide-react';
-import { fetchTeacherAudioUrl, type MathSolveResponse, type MathSolveStep } from '@/lib/geminiApi';
-import { speakInLanguage, loadVoices } from '@/lib/speech';
+import {
+  reExplainStep,
+  prefetchTeacherAudio,
+  type MathSolveResponse,
+  type MathSolveStep
+} from '@/lib/geminiApi';
+import { teacherAudio } from '@/lib/teacherAudio';
+import { TeacherCharacter } from './TeacherCharacter';
 
 interface MathWhiteboardProps {
   lesson: MathSolveResponse;
   onUnderstood?: () => void;
-  onNotUnderstood?: () => void;
-  isSimplerLoading?: boolean;
   language?: string;
 }
 
 /**
- * Safely renders a string containing math / LaTeX formulas with KaTeX.
- * Parses $...$ inline math, $$...$$ display math, or direct LaTeX formulas.
+ * Safely renders LaTeX and math formulas with KaTeX, preserving Tamil and English text.
  */
 export function RenderMathText({ text, className = '' }: { text: string; className?: string }) {
   if (!text) return null;
 
-  // Split by $$...$$ or $...$
   const regex = /(\$\$[\s\S]+?\$\$|\$[^\$]+?\$)/g;
   const parts = text.split(regex);
 
@@ -64,7 +66,6 @@ export function RenderMathText({ text, className = '' }: { text: string; classNa
           }
         }
 
-        // Check if plain line looks like LaTeX command (e.g. \frac, \sqrt, \text)
         if (/\\(?:frac|sqrt|cdot|pm|times|alpha|beta|theta|pi|int|sum|text)/.test(part)) {
           try {
             const html = katex.renderToString(part, { displayMode: true, throwOnError: false });
@@ -83,360 +84,354 @@ export function RenderMathText({ text, className = '' }: { text: string; classNa
 export function MathWhiteboard({
   lesson,
   onUnderstood,
-  onNotUnderstood,
-  isSimplerLoading = false,
-  language = 'en'
+  language = 'ta'
 }: MathWhiteboardProps) {
-  // Teaching Phases: 'question' (first shows question + intro) -> 'teaching' (step by step) -> 'completed' (final answer + understood prompt)
-  const [phase, setPhase] = useState<'question' | 'teaching' | 'completed'>('question');
-  const [currentStep, setCurrentStep] = useState<number>(0);
-  const [isErasing, setIsErasing] = useState<boolean>(false);
-  const [understoodState, setUnderstoodState] = useState<boolean | null>(null);
+  // Teaching Phases:
+  // 'question' -> ONLY question on board + intro. Asks "Did you understand question?". WAITS.
+  // 'step' -> ONE step at a time with handwriting + speech. Asks "Did you understand this step?". WAITS.
+  // 'finalAnswer' -> Final verified boxed answer. Asks "Did you understand full solution?". WAITS.
+  const [phase, setPhase] = useState<'question' | 'step' | 'finalAnswer'>('question');
+  const [currentStepIndex, setCurrentStepIndex] = useState<number>(0);
 
-  // Playback Controls
-  const [isPlaying, setIsPlaying] = useState<boolean>(true);
-  const [speechSpeed, setSpeechSpeed] = useState<number>(1.0); // 0.75, 1.0, 1.25
-  const [isAudioSpeaking, setIsAudioSpeaking] = useState<boolean>(false);
-  const [isMuted, setIsMuted] = useState<boolean>(false);
-
-  // Handwriting typewriter state for board text
-  const [displayedText, setDisplayedText] = useState<string>('');
-  const [isTyping, setIsTyping] = useState<boolean>(false);
-  const typewriterTimerRef = useRef<NodeJS.Timeout | null>(null);
-
-  // Audio elements & timers
-  const audioElementRef = useRef<HTMLAudioElement | null>(null);
-  const autoAdvanceTimerRef = useRef<NodeJS.Timeout | null>(null);
-
-  const steps = lesson.steps || [];
-  const totalSteps = steps.length;
-  const isTamil = language === 'ta';
-
-  // Cleanup audio & timers helper
-  const stopCurrentAudio = useCallback(() => {
-    if (audioElementRef.current) {
-      audioElementRef.current.pause();
-      audioElementRef.current.src = '';
-      audioElementRef.current = null;
-    }
-    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-      window.speechSynthesis.cancel();
-    }
-    if (autoAdvanceTimerRef.current) {
-      clearTimeout(autoAdvanceTimerRef.current);
-      autoAdvanceTimerRef.current = null;
-    }
-    setIsAudioSpeaking(false);
-  }, []);
-
-  // Initialize browser voices once
-  useEffect(() => {
-    void loadVoices();
-    return () => {
-      stopCurrentAudio();
-      if (typewriterTimerRef.current) clearInterval(typewriterTimerRef.current);
-    };
-  }, [stopCurrentAudio]);
-
-  // Reset to Question Phase on new lesson
-  useEffect(() => {
-    stopCurrentAudio();
-    setPhase('question');
-    setCurrentStep(0);
-    setUnderstoodState(null);
-    setIsPlaying(true);
-  }, [lesson, stopCurrentAudio]);
-
-  // Female voice audio player: backend Neural TTS with fallback to browser SpeechSynthesis
-  const speakTeacherText = useCallback(
-    async (text: string, onEnd?: () => void) => {
-      if (isMuted || !text || !text.trim()) {
-        onEnd?.();
-        return;
-      }
-
-      stopCurrentAudio();
-      setIsAudioSpeaking(true);
-
-      let ended = false;
-      const handleEnd = () => {
-        if (!ended) {
-          ended = true;
-          setIsAudioSpeaking(false);
-          onEnd?.();
-        }
-      };
-
-      try {
-        const audioUrl = await fetchTeacherAudioUrl(text, language);
-        if (audioUrl) {
-          const audio = new Audio(audioUrl);
-          audioElementRef.current = audio;
-          audio.playbackRate = speechSpeed;
-          audio.onended = () => {
-            URL.revokeObjectURL(audioUrl);
-            handleEnd();
-          };
-          audio.onerror = () => {
-            URL.revokeObjectURL(audioUrl);
-            // Fallback to browser voice if audio element fails
-            fallbackBrowserSpeech(text, handleEnd);
-          };
-          await audio.play();
-          return;
-        }
-      } catch (err) {
-        console.warn('Teacher audio fetch failed, falling back to browser voice:', err);
-      }
-
-      // Browser speech synthesis fallback
-      fallbackBrowserSpeech(text, handleEnd);
-    },
-    [isMuted, language, speechSpeed, stopCurrentAudio]
+  // Editable steps state so "Explain again" can replace a step with a simpler version
+  const [steps, setSteps] = useState<MathSolveStep[]>(lesson.steps || []);
+  const [questionBoardText, setQuestionBoardText] = useState<string>(
+    lesson.questionTitle || (language === 'ta' ? 'கணித வினா' : 'Mathematics Question')
+  );
+  const [questionSpeechText, setQuestionSpeechText] = useState<string>(
+    lesson.intro || (language === 'ta' ? 'சரி பசங்களா, இப்போ இந்த கணக்கைப் பார்க்கலாம்.' : "Come students, let's look at today's question.")
   );
 
-  const fallbackBrowserSpeech = (text: string, onEnd: () => void) => {
-    const langTag = isTamil ? 'ta-IN' : 'en-US';
-    const result = speakInLanguage(text, langTag, onEnd, true);
-    if (result !== 'playing') {
-      onEnd();
-    }
-  };
+  // Playback & Teacher Animation State
+  const [isSpeaking, setIsSpeaking] = useState<boolean>(false);
+  const [isWriting, setIsWriting] = useState<boolean>(false);
+  const [isWaitingForStudent, setIsWaitingForStudent] = useState<boolean>(false);
+  const [isErasing, setIsErasing] = useState<boolean>(false);
+  const [isReExplaining, setIsReExplaining] = useState<boolean>(false);
 
-  // Start Handwriting Typewriter Animation on chalkboard
-  const startTypewriter = useCallback((fullText: string, onComplete?: () => void) => {
-    if (typewriterTimerRef.current) {
-      clearInterval(typewriterTimerRef.current);
-    }
-    setDisplayedText('');
-    setIsTyping(true);
+  // Controls
+  const [isPaused, setIsPaused] = useState<boolean>(false);
+  const [playbackSpeed, setPlaybackSpeed] = useState<number>(1.0);
+  const [isMuted, setIsMuted] = useState<boolean>(false);
 
-    if (!fullText) {
-      setIsTyping(false);
-      onComplete?.();
-      return;
-    }
+  // Typewriter Text
+  const [displayedText, setDisplayedText] = useState<string>('');
+  const typewriterTimerRef = useRef<NodeJS.Timeout | null>(null);
 
-    let charIndex = 0;
-    const baseInterval = Math.max(14, Math.min(32, Math.floor(1100 / (fullText.length || 1))));
-    const interval = Math.max(8, Math.floor(baseInterval / speechSpeed));
+  // Guard against React StrictMode / duplicate effects
+  const activeTriggerIdRef = useRef<string>('');
 
-    typewriterTimerRef.current = setInterval(() => {
-      charIndex += 2;
-      if (charIndex >= fullText.length) {
-        setDisplayedText(fullText);
-        setIsTyping(false);
-        if (typewriterTimerRef.current) clearInterval(typewriterTimerRef.current);
-        onComplete?.();
-      } else {
-        setDisplayedText(fullText.slice(0, charIndex));
-      }
-    }, interval);
-  }, [speechSpeed]);
+  const totalSteps = steps.length;
+  const isTamil = language === 'ta';
+  const speechLang = lesson.speechLanguage || (isTamil ? 'ta' : 'en');
+  const boardLang = lesson.boardLanguage || (isTamil ? 'ta' : 'en');
 
-  // Phase & Step Coordinator
+  // Subscribe to Central Audio Controller speaking state
   useEffect(() => {
-    if (!isPlaying) {
-      if (audioElementRef.current) audioElementRef.current.pause();
-      if (typeof window !== 'undefined' && 'speechSynthesis' in window) window.speechSynthesis.pause();
-      return;
-    }
+    const unsubscribe = teacherAudio.subscribeSpeakingChange((speaking) => {
+      setIsSpeaking(speaking);
+    });
+    return () => {
+      unsubscribe();
+      teacherAudio.stopAll();
+      if (typewriterTimerRef.current) clearInterval(typewriterTimerRef.current);
+    };
+  }, []);
 
-    // ─────────────────────────────────────────────
-    // 1. QUESTION PHASE: Teacher writes question first, speaks intro
-    // ─────────────────────────────────────────────
-    if (phase === 'question') {
-      const questionText = lesson.questionTitle || (isTamil ? 'கணித வினா' : 'Mathematics Question');
-      startTypewriter(questionText);
+  // Sync state if lesson changes
+  useEffect(() => {
+    teacherAudio.stopAll();
+    setSteps(lesson.steps || []);
+    setQuestionBoardText(lesson.questionTitle || (isTamil ? 'கணித வினா' : 'Mathematics Question'));
+    setQuestionSpeechText(lesson.intro || (isTamil ? 'சரி பசங்களா, இப்போ இந்த கணக்கைப் பார்க்கலாம்.' : "Come students, let's look at today's question."));
+    setPhase('question');
+    setCurrentStepIndex(0);
+    setIsWaitingForStudent(false);
+    activeTriggerIdRef.current = '';
+  }, [lesson, isTamil]);
 
-      const introText = lesson.intro || (isTamil
-        ? 'சரி பசங்களா, இப்போ இந்த கணக்கைப் பார்க்கலாம். கரும்பலகையில வினாவை எழுதியிருக்கேன்.'
-        : "Come students, let's look at today's question. I have written it on the chalkboard.");
+  // Handwriting Typewriter Animation on chalkboard
+  const startTypewriter = useCallback(
+    (fullText: string, onComplete?: () => void) => {
+      if (typewriterTimerRef.current) {
+        clearInterval(typewriterTimerRef.current);
+      }
+      setDisplayedText('');
+      setIsWriting(true);
 
-      void speakTeacherText(introText);
-      return;
-    }
-
-    // ─────────────────────────────────────────────
-    // 2. TEACHING PHASE: Writes one step, speaks step, says "இது இப்படி வந்துச்சு", advances only after speaking
-    // ─────────────────────────────────────────────
-    if (phase === 'teaching') {
-      const stepData = steps[currentStep];
-      if (!stepData) {
-        setPhase('completed');
+      if (!fullText) {
+        setIsWriting(false);
+        onComplete?.();
         return;
       }
 
-      // 1. Write the step on the board
-      startTypewriter(stepData.board);
+      let charIdx = 0;
+      const baseInterval = Math.max(12, Math.min(28, Math.floor(1000 / (fullText.length || 1))));
+      const interval = Math.max(8, Math.floor(baseInterval / playbackSpeed));
 
-      // 2. Speak the step aloud with female teacher voice
-      const speechText = stepData.speech || (stepData as any).explanation || (isTamil ? 'இதை கவனியுங்கள்.' : 'Observe this step.');
+      typewriterTimerRef.current = setInterval(() => {
+        charIdx += 2;
+        if (charIdx >= fullText.length) {
+          setDisplayedText(fullText);
+          setIsWriting(false);
+          if (typewriterTimerRef.current) clearInterval(typewriterTimerRef.current);
+          onComplete?.();
+        } else {
+          setDisplayedText(fullText.slice(0, charIdx));
+        }
+      }, interval);
+    },
+    [playbackSpeed]
+  );
 
-      void speakTeacherText(speechText, () => {
-        // Step speech finished! Wait a short natural pause before proceeding
-        autoAdvanceTimerRef.current = setTimeout(() => {
-          if (currentStep < totalSteps - 1) {
-            setCurrentStep((prev) => prev + 1);
+  // Teach the current phase/step: Writes -> Speaks -> Waits for student
+  const teachCurrent = useCallback(
+    (targetPhase: 'question' | 'step' | 'finalAnswer', stepIdx: number) => {
+      const triggerKey = `${targetPhase}-${stepIdx}-${Date.now()}`;
+      activeTriggerIdRef.current = triggerKey;
+
+      teacherAudio.stopAll();
+      setIsWaitingForStudent(false);
+
+      if (targetPhase === 'question') {
+        startTypewriter(questionBoardText, () => {
+          if (activeTriggerIdRef.current !== triggerKey) return;
+          if (!isMuted) {
+            void teacherAudio.speak(questionSpeechText, speechLang, playbackSpeed, () => {
+              if (activeTriggerIdRef.current === triggerKey) {
+                setIsWaitingForStudent(true);
+              }
+            });
           } else {
-            setPhase('completed');
+            setIsWaitingForStudent(true);
           }
-        }, 900);
-      });
-      return;
+        });
+      } else if (targetPhase === 'step') {
+        const stepData = steps[stepIdx];
+        if (!stepData) {
+          setPhase('finalAnswer');
+          return;
+        }
+
+        // Prefetch next step's audio in background
+        if (stepIdx + 1 < steps.length && steps[stepIdx + 1]?.speech) {
+          void prefetchTeacherAudio(steps[stepIdx + 1].speech, speechLang);
+        }
+
+        startTypewriter(stepData.board, () => {
+          if (activeTriggerIdRef.current !== triggerKey) return;
+          if (!isMuted) {
+            void teacherAudio.speak(stepData.speech, speechLang, playbackSpeed, () => {
+              if (activeTriggerIdRef.current === triggerKey) {
+                setIsWaitingForStudent(true);
+              }
+            });
+          } else {
+            setIsWaitingForStudent(true);
+          }
+        });
+      } else if (targetPhase === 'finalAnswer') {
+        const finalText = lesson.finalAnswer || (isTamil ? 'சரிபார்க்கப்பட்ட இறுதி விடை' : 'Verified Final Solution');
+        startTypewriter(finalText, () => {
+          if (activeTriggerIdRef.current !== triggerKey) return;
+          const prompt = lesson.understoodPrompt || (isTamil ? 'சரி பசங்களா, இறுதி விடையை அடைந்துவிட்டோம். கணக்கு நல்லா புரிஞ்சுதா?' : 'Did you understand the full solution?');
+          if (!isMuted) {
+            void teacherAudio.speak(prompt, speechLang, playbackSpeed, () => {
+              if (activeTriggerIdRef.current === triggerKey) {
+                setIsWaitingForStudent(true);
+              }
+            });
+          } else {
+            setIsWaitingForStudent(true);
+          }
+        });
+      }
+    },
+    [
+      questionBoardText,
+      questionSpeechText,
+      steps,
+      speechLang,
+      playbackSpeed,
+      isMuted,
+      startTypewriter,
+      lesson.finalAnswer,
+      lesson.understoodPrompt,
+      isTamil
+    ]
+  );
+
+  // Trigger teaching when phase or step changes
+  useEffect(() => {
+    if (!isPaused) {
+      teachCurrent(phase, currentStepIndex);
     }
+  }, [phase, currentStepIndex, isPaused, teachCurrent]);
 
-    // ─────────────────────────────────────────────
-    // 3. COMPLETED PHASE: Final answer boxed + asks "புரிஞ்சுதா?"
-    // ─────────────────────────────────────────────
-    if (phase === 'completed') {
-      const finalBoxText = lesson.finalAnswer || (isTamil ? 'சரிபார்க்கப்பட்ட விடை' : 'Verified Final Solution');
-      startTypewriter(finalBoxText);
+  // STUDENT CONTROLS: "Understood"
+  const handleUnderstood = () => {
+    teacherAudio.stopAll();
+    setIsWaitingForStudent(false);
 
-      const promptText = lesson.understoodPrompt || (isTamil
-        ? 'பசங்களா, இந்த கணக்கு இப்போ நல்லா புரிஞ்சுதா?'
-        : 'Did you understand the solution students?');
-
-      void speakTeacherText(promptText);
-      return;
-    }
-  }, [phase, currentStep, isPlaying, lesson, isTamil, speakTeacherText, startTypewriter, steps, totalSteps]);
-
-  // User Actions
-  const handleStartTeaching = () => {
-    stopCurrentAudio();
-    setPhase('teaching');
-    setCurrentStep(0);
-    setIsPlaying(true);
-  };
-
-  const handlePauseResume = () => {
-    if (isPlaying) {
-      setIsPlaying(false);
-      stopCurrentAudio();
-    } else {
-      setIsPlaying(true);
-    }
-  };
-
-  const handleReplayCurrent = () => {
-    stopCurrentAudio();
-    setIsPlaying(true);
     if (phase === 'question') {
-      const q = lesson.questionTitle || '';
-      startTypewriter(q);
-      void speakTeacherText(lesson.intro || '');
-    } else if (phase === 'teaching') {
-      const s = steps[currentStep];
-      if (s) {
-        startTypewriter(s.board);
-        void speakTeacherText(s.speech || (s as any).explanation || '');
+      // Question understood! Move to Step 1
+      setPhase('step');
+      setCurrentStepIndex(0);
+    } else if (phase === 'step') {
+      if (currentStepIndex < totalSteps - 1) {
+        // Move to next step
+        setCurrentStepIndex((prev) => prev + 1);
+      } else {
+        // All steps done! Move to Final Answer
+        setPhase('finalAnswer');
       }
-    } else if (phase === 'completed') {
-      startTypewriter(lesson.finalAnswer || '');
-      void speakTeacherText(lesson.understoodPrompt || (isTamil ? 'புரிஞ்சுதா?' : 'Did you understand?'));
+    } else if (phase === 'finalAnswer') {
+      if (onUnderstood) onUnderstood();
     }
   };
 
-  const handleRestartFromBeginning = () => {
-    stopCurrentAudio();
-    setPhase('question');
-    setCurrentStep(0);
-    setIsPlaying(true);
-  };
-
-  const handleCycleSpeed = () => {
-    const speeds = [0.75, 1.0, 1.25];
-    const nextIndex = (speeds.indexOf(speechSpeed) + 1) % speeds.length;
-    const nextSpeed = speeds[nextIndex];
-    setSpeechSpeed(nextSpeed);
-    if (audioElementRef.current) {
-      audioElementRef.current.playbackRate = nextSpeed;
-    }
-  };
-
-  const handleUnderstoodClick = () => {
-    stopCurrentAudio();
-    setUnderstoodState(true);
-    if (onUnderstood) onUnderstood();
-  };
-
-  const handleNotUnderstoodClick = () => {
-    stopCurrentAudio();
+  // STUDENT CONTROLS: "Explain again" (Erases board, calls simpler re-explanation)
+  const handleExplainAgain = async () => {
+    teacherAudio.stopAll();
     setIsErasing(true);
-    setUnderstoodState(false);
-    setTimeout(() => {
-      setIsErasing(false);
-      if (onNotUnderstood) {
-        onNotUnderstood();
+    setIsWaitingForStudent(false);
+    setIsReExplaining(true);
+
+    try {
+      if (phase === 'question') {
+        const result = await reExplainStep({
+          questionTitle: questionBoardText,
+          isQuestion: true,
+          previousSpeech: questionSpeechText,
+          language: speechLang,
+          boardLanguage: boardLang
+        });
+
+        setTimeout(() => {
+          setIsErasing(false);
+          setIsReExplaining(false);
+          setQuestionBoardText(result.board || questionBoardText);
+          setQuestionSpeechText(result.speech || questionSpeechText);
+          teachCurrent('question', 0);
+        }, 1100);
+      } else if (phase === 'step') {
+        const currentStep = steps[currentStepIndex];
+        const result = await reExplainStep({
+          questionTitle: lesson.questionTitle,
+          isQuestion: false,
+          stepIndex: currentStepIndex,
+          currentBoard: currentStep?.board || '',
+          previousSpeech: currentStep?.speech || '',
+          language: speechLang,
+          boardLanguage: boardLang
+        });
+
+        setTimeout(() => {
+          setIsErasing(false);
+          setIsReExplaining(false);
+          setSteps((prev) => {
+            const copy = [...prev];
+            copy[currentStepIndex] = {
+              board: result.board || copy[currentStepIndex].board,
+              speech: result.speech || copy[currentStepIndex].speech
+            };
+            return copy;
+          });
+          teachCurrent('step', currentStepIndex);
+        }, 1100);
+      } else {
+        setTimeout(() => {
+          setIsErasing(false);
+          setIsReExplaining(false);
+          setPhase('question');
+          setCurrentStepIndex(0);
+        }, 1100);
       }
-    }, 1200);
+    } catch (err) {
+      console.warn('Explain again error:', err);
+      setTimeout(() => {
+        setIsErasing(false);
+        setIsReExplaining(false);
+        teachCurrent(phase, currentStepIndex);
+      }, 1000);
+    }
+  };
+
+  // Toolbar Actions
+  const handlePausePlay = () => {
+    if (isPaused) {
+      setIsPaused(false);
+      teacherAudio.resume();
+    } else {
+      setIsPaused(true);
+      teacherAudio.pause();
+    }
+  };
+
+  const handleReplay = () => {
+    teacherAudio.stopAll();
+    setIsPaused(false);
+    teachCurrent(phase, currentStepIndex);
+  };
+
+  const handleSpeedCycle = () => {
+    const options = [0.75, 1.0, 1.25];
+    const next = options[(options.indexOf(playbackSpeed) + 1) % options.length];
+    setPlaybackSpeed(next);
   };
 
   const hasStudentAnswer = !!lesson.userFeedback?.hasUserAnswer;
   const isStudentAnswerCorrect = !!lesson.userFeedback?.isCorrect;
 
   return (
-    <div className="w-full max-w-4xl mx-auto space-y-6 animate-in fade-in duration-300">
-
+    <div className="w-full max-w-5xl mx-auto space-y-6 animate-in fade-in duration-300">
+      
       {/* ─────────────────────────────────────────────────────────────
-          1. CLASSROOM FEMALE TEACHER INTRO & STUDENT FEEDBACK BANNER
+          1. REAL-TIME CLASSROOM BANNER & TEACHER STATUS
       ───────────────────────────────────────────────────────────── */}
       <div className="rounded-3xl bg-gradient-to-r from-emerald-50 via-teal-50 to-emerald-100/70 border border-emerald-200/90 p-4 sm:p-5 shadow-sm text-slate-800">
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-          <div className="flex items-center gap-3.5">
-            <div className="relative shrink-0">
-              <div className="w-13 h-13 sm:w-14 sm:h-14 rounded-2xl overflow-hidden border-2 border-emerald-400 shadow-md bg-white">
-                <img
-                  src="/teacher-girl.jpg"
-                  alt="AI Female Maths Teacher"
-                  className="w-full h-full object-cover object-top"
-                />
-              </div>
-              {isAudioSpeaking && (
-                <span className="absolute -bottom-1 -right-1 flex h-4 w-4">
-                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-                  <span className="relative inline-flex rounded-full h-4 w-4 bg-emerald-600 border-2 border-white"></span>
+          <div>
+            <div className="flex items-center gap-2">
+              <span className="text-xs font-bold uppercase tracking-wider text-emerald-800 flex items-center gap-1">
+                <Sparkles className="h-3.5 w-3.5 text-emerald-600" />
+                {isTamil ? 'கணித ஆசிரியை நேரலை வகுப்பறை:' : 'AI Maths Teacher Live Classroom:'}
+              </span>
+              {isSpeaking && (
+                <span className="text-[11px] font-bold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-full animate-pulse flex items-center gap-1">
+                  <Volume2 className="h-3 w-3" />
+                  {isTamil ? 'பேசுகிறார்...' : 'Speaking...'}
+                </span>
+              )}
+              {isWriting && (
+                <span className="text-[11px] font-bold text-amber-700 bg-amber-100 px-2 py-0.5 rounded-full animate-pulse flex items-center gap-1">
+                  <span>✍️</span>
+                  {isTamil ? 'எழுதுகிறார்...' : 'Writing...'}
                 </span>
               )}
             </div>
-
-            <div>
-              <div className="flex items-center gap-2">
-                <span className="text-xs font-bold uppercase tracking-wider text-emerald-800 flex items-center gap-1">
-                  <Sparkles className="h-3.5 w-3.5 text-emerald-600" />
-                  {isTamil ? 'கணித ஆசிரியை (நேரலை வகுப்பு):' : 'AI Maths Teacher (Live Classroom):'}
-                </span>
-                {isAudioSpeaking && (
-                  <span className="text-[11px] font-bold text-emerald-700 bg-emerald-100/90 px-2 py-0.5 rounded-full animate-pulse flex items-center gap-1">
-                    <Volume2 className="h-3 w-3" />
-                    {isTamil ? 'பேசுகிறார்...' : 'Speaking...'}
-                  </span>
-                )}
-              </div>
-              <p className="text-sm sm:text-base font-medium text-slate-900 mt-0.5">
-                {phase === 'question'
-                  ? (lesson.intro || (isTamil ? 'சரி பசங்களா, இப்போ இந்த கணக்கைப் பார்க்கலாம்.' : "Come students, let's look at today's question."))
-                  : phase === 'teaching'
-                  ? (isTamil ? `படி ${currentStep + 1} - கரும்பலகையில தீர்வு எழுதப்படுகிறது.` : `Step ${currentStep + 1} of ${totalSteps} - Teaching on chalkboard.`)
-                  : (lesson.understoodPrompt || (isTamil ? 'புரிஞ்சுதா பசங்களா?' : 'Did you understand students?'))}
-              </p>
-            </div>
+            <p className="text-sm sm:text-base font-semibold text-slate-900 mt-1">
+              {phase === 'question'
+                ? (isTamil ? 'வினா அறிதல்: கேள்வி என்ன கேட்கிறது என்பதை முதலில் புரிந்து கொள்ளலாம்.' : 'Understanding the Question: Let us see what the problem asks.')
+                : phase === 'step'
+                ? (isTamil ? `படிமுறை தீர்வு: படி ${currentStepIndex + 1} / ${totalSteps}` : `Step-by-Step Solution: Step ${currentStepIndex + 1} of ${totalSteps}`)
+                : (isTamil ? 'சரிபார்க்கப்பட்ட இறுதி விடை!' : 'Final Verified Answer!')}
+            </p>
           </div>
 
-          {/* Quick Classroom Toolbar Controls */}
-          <div className="flex items-center gap-1.5 self-end sm:self-center bg-white/90 backdrop-blur-sm border border-emerald-200 rounded-2xl p-1 shadow-xs">
+          {/* Classroom Toolbar Controls */}
+          <div className="flex items-center gap-1.5 self-end sm:self-center bg-white/95 backdrop-blur-sm border border-emerald-200 rounded-2xl p-1.5 shadow-xs">
             <button
               type="button"
-              onClick={handlePauseResume}
+              onClick={handlePausePlay}
               className="p-2 rounded-xl text-slate-700 hover:bg-emerald-50 hover:text-emerald-800 transition-colors cursor-pointer"
-              title={isPlaying ? 'Pause' : 'Play'}
+              title={isPaused ? 'Play' : 'Pause'}
             >
-              {isPlaying ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
+              {isPaused ? <Play className="h-4 w-4 text-emerald-700" /> : <Pause className="h-4 w-4" />}
             </button>
             <button
               type="button"
-              onClick={handleReplayCurrent}
+              onClick={handleReplay}
               className="p-2 rounded-xl text-slate-700 hover:bg-emerald-50 hover:text-emerald-800 transition-colors cursor-pointer"
               title="Replay step"
             >
@@ -444,19 +439,19 @@ export function MathWhiteboard({
             </button>
             <button
               type="button"
-              onClick={handleCycleSpeed}
+              onClick={handleSpeedCycle}
               className="px-2 py-1 text-xs font-bold text-slate-700 hover:bg-emerald-50 rounded-xl transition-colors cursor-pointer flex items-center gap-1"
               title="Change Speed"
             >
               <Gauge className="h-3.5 w-3.5" />
-              <span>{speechSpeed}x</span>
+              <span>{playbackSpeed}x</span>
             </button>
             <button
               type="button"
               onClick={() => {
-                const nextMute = !isMuted;
-                setIsMuted(nextMute);
-                if (nextMute) stopCurrentAudio();
+                const next = !isMuted;
+                setIsMuted(next);
+                if (next) teacherAudio.stopAll();
               }}
               className={`p-2 rounded-xl transition-colors cursor-pointer ${
                 isMuted ? 'text-rose-600 bg-rose-50' : 'text-slate-700 hover:bg-emerald-50'
@@ -474,13 +469,13 @@ export function MathWhiteboard({
             <span className="text-base shrink-0">{isStudentAnswerCorrect ? '🎉' : '📝'}</span>
             <div>
               <span className="font-bold text-emerald-950">
-                {isTamil ? 'மாணவரின் விடை சரிபார்ப்பு: ' : "Review of Student's Answer: "}
+                {isTamil ? 'ஆசிரியை உங்கள் விடையை பரிசீலித்தார்: ' : "Teacher's Review of Your Answer: "}
               </span>
               <span className="text-slate-800">
                 {lesson.userFeedback?.feedback ||
                   (isStudentAnswerCorrect
-                    ? (isTamil ? 'உங்கள் விடை மிகச் சரியானது! அருமை!' : 'Your answer is correct! Excellent work!')
-                    : (isTamil ? 'உங்கள் விடையில் ஒரு சிறிய பிழை உள்ளது. கரும்பலகையில் சரியான வழியைப் பார்க்கலாம்!' : 'There is a small mistake in your steps. Let us see the correct solution on the chalkboard!'))}
+                    ? (isTamil ? 'உங்கள் விடை மிகச் சரியானது! அருமை!' : 'Your answer is correct! Great job!')
+                    : (isTamil ? 'உங்கள் விடையில் ஒரு சிறிய பிழை உள்ளது. கரும்பலகையில் சரியான வழியைப் பார்க்கலாம்!' : 'There is a small error in your working. Let us learn the correct method step-by-step!'))}
               </span>
             </div>
           </div>
@@ -488,171 +483,180 @@ export function MathWhiteboard({
       </div>
 
       {/* ─────────────────────────────────────────────────────────────
-          2. CHALKBOARD (WOODEN FRAME + GREEN SLATE + HANDWRITING FONT)
+          2. CLASSROOM CHALKBOARD WITH ANIMATED TEACHER NEXT TO IT
       ───────────────────────────────────────────────────────────── */}
-      <div className="relative rounded-3xl p-3 sm:p-4 bg-gradient-to-b from-[#8B5A2B] via-[#654321] to-[#4A2F17] shadow-2xl border-4 border-[#5c3a1e]">
-        {/* Board Screws / Top Trim */}
-        <div className="flex items-center justify-between px-3 pb-2 text-[#d2b48c] text-[11px] font-mono select-none">
-          <span className="flex items-center gap-1.5 font-bold">
-            <span className="h-2 w-2 rounded-full bg-[#3e2714] inline-block shadow-inner"></span>
-            {isTamil ? 'வகுப்பறை கரும்பலகை' : 'Classroom Chalkboard'}
-          </span>
-          <span className="font-bold tracking-widest uppercase text-amber-300">
-            {phase === 'question'
-              ? (isTamil ? 'வினா மட்டும்' : 'Question Statement')
-              : phase === 'teaching'
-              ? (isTamil ? `படி ${currentStep + 1} / ${totalSteps}` : `Step ${currentStep + 1} of ${totalSteps}`)
-              : (isTamil ? 'இறுதி விடை' : 'Final Solution')}
-          </span>
-          <span className="h-2 w-2 rounded-full bg-[#3e2714] inline-block shadow-inner"></span>
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-center">
+
+        {/* ANIMATED TEACHER CHARACTER NEXT TO BOARD (3 Columns on Large Screens) */}
+        <div className="lg:col-span-3 flex justify-center order-2 lg:order-1">
+          <TeacherCharacter
+            isSpeaking={isSpeaking}
+            isWriting={isWriting}
+            isWaiting={isWaitingForStudent}
+          />
         </div>
 
-        {/* Green Chalkboard Slate */}
-        <div className="relative min-h-[340px] sm:min-h-[400px] rounded-2xl p-5 sm:p-8 bg-gradient-to-b from-[#0c2417] via-[#0d281a] to-[#071910] text-[#fffdf0] shadow-inner overflow-hidden border border-emerald-950/80">
-          {/* Subtle chalk dust texture overlay */}
-          <div className="absolute inset-0 opacity-10 bg-[radial-gradient(#ffffff_1px,transparent_1px)] [background-size:16px_16px] pointer-events-none"></div>
-
-          {/* SPONGE ERASER WIPE ANIMATION */}
-          {isErasing && (
-            <div className="absolute inset-0 z-30 flex items-center justify-center bg-black/65 backdrop-blur-sm transition-all duration-700 animate-out fade-out">
-              <div className="flex flex-col items-center gap-2 p-5 rounded-3xl bg-amber-950/95 border border-amber-500/70 shadow-2xl animate-bounce">
-                <span className="text-4xl">🧹</span>
-                <span className="text-amber-200 font-bold font-sans text-sm sm:text-base">
-                  {isTamil ? 'கரும்பலகை அழிக்கப்படுகிறது... எளிய விளக்கம் தயார்!' : 'Erasing board... preparing simpler explanation!'}
-                </span>
-              </div>
-            </div>
-          )}
-
-          {/* Chalkboard Content Display */}
-          <div className="relative z-10 flex flex-col justify-between h-full min-h-[300px] space-y-4">
-            
-            {/* Header of chalkboard */}
-            <div className="flex items-center justify-between border-b border-emerald-800/60 pb-3">
-              <span className="text-amber-300 font-bold font-serif text-sm sm:text-base tracking-wide flex items-center gap-2">
-                <BookOpen className="h-4 w-4 text-amber-400" />
+        {/* CHALKBOARD (9 Columns on Large Screens) */}
+        <div className="lg:col-span-9 order-1 lg:order-2">
+          <div className="relative rounded-3xl p-3 sm:p-4 bg-gradient-to-b from-[#8B5A2B] via-[#654321] to-[#4A2F17] shadow-2xl border-4 border-[#5c3a1e]">
+            {/* Top Screws & Header */}
+            <div className="flex items-center justify-between px-3 pb-2 text-[#d2b48c] text-[11px] font-mono select-none">
+              <span className="flex items-center gap-1.5 font-bold">
+                <span className="h-2 w-2 rounded-full bg-[#3e2714] inline-block shadow-inner" />
+                {isTamil ? 'வகுப்பறை கரும்பலகை' : 'Classroom Chalkboard'}
+              </span>
+              <span className="font-bold tracking-widest uppercase text-amber-300">
                 {phase === 'question'
-                  ? (isTamil ? 'வினா (QUESTION):' : 'QUESTION:')
-                  : phase === 'teaching'
-                  ? (isTamil ? `படி ${currentStep + 1}: கணக்கீடு` : `Step ${currentStep + 1}: Working`)
-                  : (isTamil ? 'நிரூபிக்கப்பட்ட இறுதி விடை:' : 'Final Boxed Result:')}
+                  ? (isTamil ? 'வினா மட்டும்' : 'Question Statement')
+                  : phase === 'step'
+                  ? (isTamil ? `படி ${currentStepIndex + 1} / ${totalSteps}` : `Step ${currentStepIndex + 1} of ${totalSteps}`)
+                  : (isTamil ? 'நிரூபிக்கப்பட்ட இறுதி விடை' : 'Final Solution')}
               </span>
-
-              <span className="text-xs text-emerald-300/80 font-mono">
-                {isTyping ? (
-                  <span className="inline-flex items-center gap-1.5 text-amber-300 font-sans">
-                    <span className="h-2 w-2 rounded-full bg-amber-400 animate-ping"></span>
-                    {isTamil ? 'ஆசிரியை எழுதுகிறார்...' : 'Teacher writing...'}
-                  </span>
-                ) : (
-                  <span>✓ {isTamil ? 'எழுதியாச்சு' : 'Ready'}</span>
-                )}
-              </span>
+              <span className="h-2 w-2 rounded-full bg-[#3e2714] inline-block shadow-inner" />
             </div>
 
-            {/* Handwriting Chalk Area (Caveat / Patrick Hand handwriting styling) */}
-            <div className="flex-1 py-3 font-['Caveat',_'Patrick_Hand',_cursive] text-2xl sm:text-3xl tracking-wide text-amber-100 leading-relaxed overflow-x-auto min-h-[160px]">
-              <RenderMathText text={displayedText} />
-              {isTyping && (
-                <span className="inline-block h-6 w-2 bg-amber-300 ml-1.5 animate-pulse align-middle"></span>
+            {/* Green Slate */}
+            <div className="relative min-h-[350px] sm:min-h-[420px] rounded-2xl p-5 sm:p-8 bg-gradient-to-b from-[#0c2417] via-[#0d281a] to-[#071910] text-[#fffdf0] shadow-inner overflow-hidden border border-emerald-950/80 flex flex-col justify-between">
+              
+              {/* Subtle Chalk Dust Texture */}
+              <div className="absolute inset-0 opacity-10 bg-[radial-gradient(#ffffff_1px,transparent_1px)] [background-size:16px_16px] pointer-events-none" />
+
+              {/* SPONGE ERASER WIPE ANIMATION (Runs ONLY when student taps 'Explain again') */}
+              {isErasing && (
+                <div className="absolute inset-0 z-30 flex items-center justify-center bg-black/70 backdrop-blur-sm transition-all duration-700 animate-out fade-out">
+                  <div className="flex flex-col items-center gap-2 p-5 rounded-3xl bg-amber-950/95 border border-amber-500/70 shadow-2xl animate-bounce">
+                    <span className="text-4xl">🧹</span>
+                    <span className="text-amber-200 font-bold font-sans text-sm sm:text-base">
+                      {isTamil ? 'கரும்பலகை அழிக்கப்படுகிறது... எளிய விளக்கம் தயார்!' : 'Erasing board... preparing simpler explanation!'}
+                    </span>
+                  </div>
+                </div>
               )}
-            </div>
 
-            {/* Final Answer Banner (During completed phase) */}
-            {phase === 'completed' && lesson.finalAnswer && (
-              <div className="p-4 rounded-2xl border-2 border-dashed border-amber-400 bg-amber-950/40 text-center animate-in zoom-in-95">
-                <span className="text-xs uppercase font-serif font-extrabold tracking-wider text-amber-300 block mb-1">
-                  🎯 {isTamil ? 'இறுதி விடை (FINAL ANSWER):' : 'FINAL ANSWER:'}
+              {/* Top Banner on Chalkboard */}
+              <div className="relative z-10 flex items-center justify-between border-b border-emerald-800/60 pb-3">
+                <span className="text-amber-300 font-bold font-serif text-sm sm:text-base tracking-wide flex items-center gap-2">
+                  <BookOpen className="h-4 w-4 text-amber-400" />
+                  {phase === 'question'
+                    ? (isTamil ? 'வினா (QUESTION):' : 'QUESTION:')
+                    : phase === 'step'
+                    ? (isTamil ? `படி ${currentStepIndex + 1}: தீர்வு முறை` : `Step ${currentStepIndex + 1}: Working`)
+                    : (isTamil ? 'இறுதி விடை (FINAL RESULT):' : 'FINAL RESULT:')}
                 </span>
-                <div className="text-2xl sm:text-3xl font-black font-['Caveat',_cursive] text-white">
-                  <RenderMathText text={lesson.finalAnswer} />
+
+                <span className="text-xs text-emerald-300/80 font-mono">
+                  {isWriting ? (
+                    <span className="inline-flex items-center gap-1.5 text-amber-300 font-sans">
+                      <span className="h-2 w-2 rounded-full bg-amber-400 animate-ping" />
+                      {isTamil ? 'ஆசிரியை எழுதுகிறார்...' : 'Teacher writing...'}
+                    </span>
+                  ) : (
+                    <span>✓ {isTamil ? 'எழுதியாச்சு' : 'Ready'}</span>
+                  )}
+                </span>
+              </div>
+
+              {/* Chalk Handwriting Text Area (Caveat / Patrick Hand font) */}
+              <div className="relative z-10 flex-1 py-4 font-['Caveat',_'Patrick_Hand',_cursive] text-2xl sm:text-3xl tracking-wide text-amber-100 leading-relaxed overflow-x-auto min-h-[170px]">
+                <RenderMathText text={displayedText} />
+                {isWriting && (
+                  <span className="inline-block h-6 w-2 bg-amber-300 ml-1.5 animate-pulse align-middle" />
+                )}
+              </div>
+
+              {/* Final Answer Banner (When on finalAnswer phase) */}
+              {phase === 'finalAnswer' && lesson.finalAnswer && (
+                <div className="relative z-10 p-4 rounded-2xl border-2 border-dashed border-amber-400 bg-amber-950/50 text-center animate-in zoom-in-95 my-2">
+                  <span className="text-xs uppercase font-serif font-extrabold tracking-wider text-amber-300 block mb-1">
+                    🎯 {isTamil ? 'இறுதி விடை (FINAL ANSWER):' : 'FINAL ANSWER:'}
+                  </span>
+                  <div className="text-2xl sm:text-3xl font-black font-['Caveat',_cursive] text-white">
+                    <RenderMathText text={lesson.finalAnswer} />
+                  </div>
+                </div>
+              )}
+
+              {/* Chalkboard Step Dots & Navigation */}
+              <div className="relative z-10 pt-3 border-t border-emerald-800/60 flex items-center justify-between text-xs font-sans">
+                <button
+                  type="button"
+                  onClick={() => {
+                    teacherAudio.stopAll();
+                    if (phase === 'finalAnswer') {
+                      setPhase('step');
+                      setCurrentStepIndex(totalSteps - 1);
+                    } else if (phase === 'step' && currentStepIndex > 0) {
+                      setCurrentStepIndex((p) => p - 1);
+                    } else {
+                      setPhase('question');
+                    }
+                  }}
+                  disabled={phase === 'question'}
+                  className="flex items-center gap-1 px-3 py-1.5 rounded-lg bg-emerald-950/90 text-emerald-200 border border-emerald-700/60 hover:bg-emerald-900/80 disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer transition-all active:scale-95"
+                >
+                  <ChevronLeft className="h-4 w-4" />
+                  <span>{isTamil ? 'முந்தையது' : 'Previous'}</span>
+                </button>
+
+                {/* Step Indicators */}
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      teacherAudio.stopAll();
+                      setPhase('question');
+                    }}
+                    className={`h-2.5 rounded-full transition-all cursor-pointer ${
+                      phase === 'question' ? 'w-6 bg-amber-400' : 'w-2.5 bg-emerald-700/60 hover:bg-emerald-600'
+                    }`}
+                    title="Question"
+                  />
+                  {steps.map((_, idx) => (
+                    <button
+                      key={idx}
+                      type="button"
+                      onClick={() => {
+                        teacherAudio.stopAll();
+                        setPhase('step');
+                        setCurrentStepIndex(idx);
+                      }}
+                      className={`h-2.5 rounded-full transition-all cursor-pointer ${
+                        phase === 'step' && idx === currentStepIndex
+                          ? 'w-6 bg-amber-400'
+                          : 'w-2.5 bg-emerald-700/60 hover:bg-emerald-600'
+                      }`}
+                      title={`Step ${idx + 1}`}
+                    />
+                  ))}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      teacherAudio.stopAll();
+                      setPhase('finalAnswer');
+                    }}
+                    className={`h-2.5 rounded-full transition-all cursor-pointer ${
+                      phase === 'finalAnswer' ? 'w-6 bg-amber-400' : 'w-2.5 bg-emerald-700/60 hover:bg-emerald-600'
+                    }`}
+                    title="Final Answer"
+                  />
+                </div>
+
+                <div className="text-emerald-300/80 font-mono text-[11px]">
+                  {phase === 'question' ? '1 / ' + (totalSteps + 2) : (currentStepIndex + 2) + ' / ' + (totalSteps + 2)}
                 </div>
               </div>
-            )}
 
-            {/* Chalkboard Bottom Bar / Navigation */}
-            <div className="pt-3 border-t border-emerald-800/60 flex items-center justify-between text-xs font-sans">
-              {phase === 'question' ? (
-                <div className="w-full flex items-center justify-between">
-                  <span className="text-emerald-300/80 text-xs">
-                    {isTamil ? 'வினாவை படித்துப் பாருங்கள்' : 'Read the question above'}
-                  </span>
+            </div>
 
-                  <button
-                    type="button"
-                    onClick={handleStartTeaching}
-                    className="py-2.5 px-5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold shadow-md flex items-center gap-2 cursor-pointer transition-transform active:scale-95 text-xs sm:text-sm"
-                  >
-                    <span>{isTamil ? '✨ தீர்த்து சொல்லிக் கொடுங்க / Teach Me ➔' : '✨ Teach Me / Show Solution ➔'}</span>
-                    <ChevronRight className="h-4 w-4" />
-                  </button>
-                </div>
-              ) : (
-                <>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      stopCurrentAudio();
-                      if (currentStep > 0) {
-                        setCurrentStep((p) => p - 1);
-                      } else {
-                        setPhase('question');
-                      }
-                    }}
-                    className="flex items-center gap-1 px-3 py-1.5 rounded-lg bg-emerald-950/90 text-emerald-200 border border-emerald-700/60 hover:bg-emerald-900/80 cursor-pointer transition-all active:scale-95"
-                  >
-                    <ChevronLeft className="h-4 w-4" />
-                    <span>{isTamil ? 'முந்தைய படி' : 'Previous'}</span>
-                  </button>
-
-                  {/* Step dots */}
-                  <div className="flex items-center gap-1.5">
-                    {steps.map((_, idx) => (
-                      <button
-                        key={idx}
-                        type="button"
-                        onClick={() => {
-                          stopCurrentAudio();
-                          setPhase('teaching');
-                          setCurrentStep(idx);
-                        }}
-                        className={`h-2.5 rounded-full transition-all cursor-pointer ${
-                          phase === 'teaching' && idx === currentStep
-                            ? 'w-6 bg-amber-400'
-                            : 'w-2.5 bg-emerald-700/60 hover:bg-emerald-600'
-                        }`}
-                        title={`Go to step ${idx + 1}`}
-                      />
-                    ))}
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={() => {
-                      stopCurrentAudio();
-                      if (currentStep < totalSteps - 1) {
-                        setCurrentStep((p) => p + 1);
-                      } else {
-                        setPhase('completed');
-                      }
-                    }}
-                    className="flex items-center gap-1 px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold cursor-pointer transition-all active:scale-95"
-                  >
-                    <span>{phase === 'teaching' && currentStep === totalSteps - 1 ? (isTamil ? 'இறுதி விடை' : 'Final Answer') : (isTamil ? 'அடுத்த படி' : 'Next Step')}</span>
-                    <ChevronRight className="h-4 w-4" />
-                  </button>
-                </>
-              )}
+            {/* Chalk Shelf / Tray */}
+            <div className="mt-2 h-3 rounded-full bg-[#3e2714] shadow-inner flex items-center px-6 gap-3">
+              <div className="h-1.5 w-6 rounded-full bg-[#fdfbf7] opacity-80 shadow" />
+              <div className="h-1.5 w-4 rounded-full bg-amber-200 opacity-80 shadow" />
+              <div className="h-1.5 w-5 rounded-full bg-cyan-200 opacity-80 shadow" />
             </div>
           </div>
         </div>
 
-        {/* Chalk Shelf / Tray */}
-        <div className="mt-2 h-3 rounded-full bg-[#3e2714] shadow-inner flex items-center px-6 gap-3">
-          <div className="h-1.5 w-6 rounded-full bg-[#fdfbf7] opacity-80 shadow"></div>
-          <div className="h-1.5 w-4 rounded-full bg-amber-200 opacity-80 shadow"></div>
-          <div className="h-1.5 w-5 rounded-full bg-cyan-200 opacity-80 shadow"></div>
-        </div>
       </div>
 
       {/* ─────────────────────────────────────────────────────────────
@@ -664,16 +668,16 @@ export function MathWhiteboard({
             <Volume2 className="h-4 w-4 text-amber-700 shrink-0" />
             <h4 className="font-bold text-amber-950 text-xs sm:text-sm uppercase tracking-wide">
               {phase === 'question'
-                ? (isTamil ? 'ஆசிரியை உரை (கேள்வி அறிமுகம்):' : "Teacher's Spoken Intro:")
-                : phase === 'teaching'
-                ? (isTamil ? `படி ${currentStep + 1} - ஆசிரியை வாய்மொழி விளக்கம்:` : `Teacher's Spoken Explanation for Step ${currentStep + 1}:`)
+                ? (isTamil ? 'ஆசிரியை வாய்மொழி உரை (கேள்வி அறிமுகம்):' : "Teacher's Spoken Intro:")
+                : phase === 'step'
+                ? (isTamil ? `படி ${currentStepIndex + 1} - ஆசிரியை வாய்மொழி விளக்கம்:` : `Teacher's Spoken Explanation for Step ${currentStepIndex + 1}:`)
                 : (isTamil ? 'முடிவு உரை:' : 'Concluding Remark:')}
             </h4>
           </div>
 
           <button
             type="button"
-            onClick={handleReplayCurrent}
+            onClick={handleReplay}
             className="text-xs font-bold text-amber-800 hover:text-amber-950 flex items-center gap-1 cursor-pointer"
           >
             <RotateCcw className="h-3.5 w-3.5" />
@@ -683,70 +687,77 @@ export function MathWhiteboard({
 
         <p className="text-sm sm:text-base text-slate-800 font-sans leading-relaxed pl-6">
           {phase === 'question'
-            ? (lesson.intro || (isTamil ? 'கணக்கை கவனமாகப் பாருங்கள்.' : 'Follow the problem statement on the board.'))
-            : phase === 'teaching'
-            ? (steps[currentStep]?.speech || (steps[currentStep] as any)?.explanation || (isTamil ? 'இது இப்படி வந்துச்சு பாருங்க.' : 'Here is how this step came about.'))
-            : (lesson.understoodPrompt || (isTamil ? 'புரிஞ்சுதா பசங்களா?' : 'Did you understand?'))}
+            ? questionSpeechText
+            : phase === 'step'
+            ? (steps[currentStepIndex]?.speech || (isTamil ? 'இது இப்படி வந்துச்சு பாருங்க.' : 'Here is how this step was derived.'))
+            : (lesson.understoodPrompt || (isTamil ? 'சரி பசங்களா, இறுதி விடையை அடைந்துவிட்டோம். கணக்கு நல்லா புரிஞ்சுதா?' : 'Did you understand the full solution?'))}
         </p>
       </div>
 
       {/* ─────────────────────────────────────────────────────────────
-          4. "புரிஞ்சுதா?" (UNDERSTOOD / NOT UNDERSTOOD) BUTTONS
+          4. STUDENT CONTROLS THE PACE:
+             "புரிஞ்சுதா?" (UNDERSTOOD) & "மீண்டும் விளக்குங்கள்" (EXPLAIN AGAIN)
+             The board NEVER moves on by itself; it WAITS for the student!
       ───────────────────────────────────────────────────────────── */}
-      <div className="p-5 sm:p-6 rounded-3xl bg-white border border-slate-200 shadow-sm text-center space-y-3.5">
-        <p className="text-base sm:text-lg font-extrabold text-slate-800">
-          {lesson.understoodPrompt || (isTamil ? 'மாணவர்களே, இந்த கணக்கு உங்களுக்குப் புரிந்ததா? (Did you understand?)' : 'Did you understand the solution?')}
-        </p>
+      <div className="p-5 sm:p-6 rounded-3xl bg-white border border-slate-200 shadow-md text-center space-y-4">
+        <div>
+          <p className="text-base sm:text-lg font-extrabold text-slate-800">
+            {phase === 'question'
+              ? (isTamil ? 'கேள்வி என்ன கேட்குதுனு புரிஞ்சுதா? (Did you understand the question?)' : 'Did you understand what the question is asking?')
+              : phase === 'step'
+              ? (isTamil ? `படி ${currentStepIndex + 1} உங்களுக்குப் புரிந்ததா? (Did you understand this step?)` : `Did you understand Step ${currentStepIndex + 1}?`)
+              : (lesson.understoodPrompt || (isTamil ? 'மாணவர்களே, இந்த முழு கணக்கும் புரிந்ததா?' : 'Did you understand the complete solution?'))}
+          </p>
+          <p className="text-xs text-slate-500 mt-1">
+            {isTamil
+              ? 'ஆசிரியை உங்கள் பதிலுக்காக காத்திருக்கிறார். புரிந்தால் "புரிந்தது" அழுத்தவும், இல்லையென்றால் "மீண்டும் விளக்குங்கள்" அழுத்தவும்.'
+              : 'Teacher is waiting for you. Tap Understood to continue, or Explain again for a simpler explanation.'}
+          </p>
+        </div>
 
-        {understoodState === true && (
-          <div className="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-300 text-emerald-800 text-sm font-bold flex items-center justify-center gap-2 animate-in zoom-in-95">
-            <CheckCircle className="h-5 w-5 text-emerald-600" />
-            <span>
-              {isTamil
-                ? 'அருமை! நீங்கள் நன்றாக புரிந்து கொண்டீர்கள். தொடர்ந்து பயிற்சி செய்யுங்கள்!'
-                : 'Awesome! Great job understanding this problem. Keep up the great work!'}
-            </span>
-          </div>
-        )}
-
-        <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
+        <div className="flex flex-wrap items-center justify-center gap-4 pt-1">
+          {/* UNDERSTOOD BUTTON */}
           <button
             type="button"
-            onClick={handleUnderstoodClick}
-            className={`py-3.5 px-6 rounded-2xl font-extrabold text-sm sm:text-base transition-all flex items-center gap-2 cursor-pointer shadow-md ${
-              understoodState === true
-                ? 'bg-emerald-600 text-white ring-4 ring-emerald-200'
-                : 'bg-emerald-500 hover:bg-emerald-600 text-white active:scale-95'
-            }`}
+            onClick={handleUnderstood}
+            disabled={isErasing || isReExplaining}
+            className="py-3.5 px-7 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white font-extrabold text-sm sm:text-base transition-all flex items-center gap-2 cursor-pointer shadow-lg shadow-emerald-600/25 active:scale-95 disabled:opacity-50"
           >
             <CheckCircle className="h-5 w-5" />
-            <span>{isTamil ? 'ஆம், புரிந்தது (Understood)' : 'Understood'}</span>
+            <span>
+              {phase === 'question'
+                ? (isTamil ? 'ஆம், புரிந்தது! தீர்வு கற்பியுங்கள் ➔' : 'Understood! Teach Solution ➔')
+                : phase === 'step' && currentStepIndex === totalSteps - 1
+                ? (isTamil ? 'ஆம், புரிந்தது! இறுதி விடை காண்க ➔' : 'Understood! View Final Answer ➔')
+                : (isTamil ? 'ஆம், புரிந்தது (Understood) ➔' : 'Understood ➔')}
+            </span>
           </button>
 
+          {/* EXPLAIN AGAIN BUTTON */}
           <button
             type="button"
-            onClick={handleNotUnderstoodClick}
-            disabled={isSimplerLoading || isErasing}
+            onClick={handleExplainAgain}
+            disabled={isErasing || isReExplaining}
             className="py-3.5 px-6 rounded-2xl bg-rose-50 hover:bg-rose-100 text-rose-700 border-2 border-rose-300 font-extrabold text-sm sm:text-base transition-all flex items-center gap-2 cursor-pointer active:scale-95 shadow-sm disabled:opacity-50"
           >
-            {isSimplerLoading ? (
+            {isReExplaining || isErasing ? (
               <>
                 <RefreshCw className="h-5 w-5 animate-spin text-rose-600" />
-                <span>{isTamil ? 'கரும்பலகை அழிக்கப்பட்டு எளிய விளக்கம் தயாரிப்பில்...' : 'Erasing board... preparing simpler explanation...'}</span>
+                <span>{isTamil ? 'கரும்பலகை அழிக்கப்பட்டு எளிய விளக்கம் தயாராகிறது...' : 'Erasing board... preparing simpler explanation...'}</span>
               </>
             ) : (
               <>
                 <HelpCircle className="h-5 w-5 text-rose-600" />
-                <span>{isTamil ? 'புரியவில்லை, இன்னும் எளிமையா சொல்லுங்க (Not understood)' : 'Not understood'}</span>
+                <span>{isTamil ? '🔄 புரியவில்லை, மீண்டும் விளக்குங்கள் (Explain again)' : '🔄 Explain again'}</span>
               </>
             )}
           </button>
         </div>
 
-        <p className="text-xs text-slate-500">
+        <p className="text-[11px] text-slate-400">
           {isTamil
-            ? '💡 "புரியவில்லை" என அழுத்தினால், கரும்பலகை அழிக்கப்பட்டு மிக எளிய உதாரணங்களுடன் மீண்டும் கற்பிக்கப்படும்.'
-            : '💡 Clicking "Not understood" will erase the chalkboard and explain in a simpler way.'}
+            ? '💡 "மீண்டும் விளக்குங்கள்" அழுத்தினால் மட்டுமே கரும்பலகை அழிக்கப்பட்டு, எளிய உதாரணங்களுடன் மீண்டும் கற்பிக்கப்படும்.'
+            : '💡 Clicking "Explain again" erases the board and explains in an even simpler way with an easy example.'}
         </p>
       </div>
 
