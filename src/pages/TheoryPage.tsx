@@ -11,9 +11,17 @@ import {
 import type { ScanSummary } from '@/types';
 import { fetchGeminiStory, fetchSynthesizedSpeech, type GeminiStoryResponse } from '@/lib/geminiApi';
 import { speakInLanguage, stopSpeaking } from '@/lib/speech';
+import { useApp } from '@/context/useApp';
 
 export function TheoryPage() {
-  const [audioLang, setAudioLang] = useState<'ta' | 'en'>('ta'); // Audio language state (Tamil or English)
+  const { language: globalLang } = useApp();
+  const [audioLang, setAudioLang] = useState<'ta' | 'en'>(globalLang === 'en' ? 'en' : 'ta');
+
+  useEffect(() => {
+    if (globalLang) {
+      setAudioLang(globalLang === 'en' ? 'en' : 'ta');
+    }
+  }, [globalLang]);
 
   const photoInputRef = useRef<HTMLInputElement>(null);
   const documentInputRef = useRef<HTMLInputElement>(null);
@@ -570,7 +578,7 @@ export function TheoryPage() {
               className="btn-primary flex items-center justify-center gap-2 py-3 text-xs sm:text-sm font-semibold"
             >
               <ImagePlus className="h-4 w-4 shrink-0" />
-              <span>Choose Photo</span>
+              <span>{audioLang === 'ta' ? 'புகைப்படம் எடு/தேர்ந்தெடு' : 'Choose Photo'}</span>
             </button>
             <button
               type="button"
@@ -579,7 +587,7 @@ export function TheoryPage() {
               className="btn-secondary flex items-center justify-center gap-2 py-3 text-xs sm:text-sm font-semibold"
             >
               <FileUp className="h-4 w-4 shrink-0" />
-              <span>Upload PDF / File</span>
+              <span>{audioLang === 'ta' ? 'PDF / கோப்பு பதிவேற்று' : 'Upload PDF / File'}</span>
             </button>
             <button
               type="button"
@@ -588,7 +596,7 @@ export function TheoryPage() {
               className="btn-secondary flex items-center justify-center gap-2 py-3 text-xs sm:text-sm font-semibold"
             >
               <Camera className="h-4 w-4 shrink-0" />
-              <span>Take Camera Photo</span>
+              <span>{audioLang === 'ta' ? 'கேமரா புகைப்படம்' : 'Take Camera Photo'}</span>
             </button>
           </div>
         </div>
@@ -601,14 +609,14 @@ export function TheoryPage() {
           <div className="flex flex-col sm:flex-row items-center justify-center gap-3 py-4 px-4 bg-teal-50/80 border border-teal-200 rounded-xl text-teal-800 text-xs sm:text-sm font-bold animate-pulse text-center">
             <div className="flex items-center gap-2">
               <Loader2 className="h-5 w-5 animate-spin text-teal-600 shrink-0" />
-              <span>{extractionStatus || 'Reading document and extracting actual syllabus text...'}</span>
+              <span>{extractionStatus || (audioLang === 'ta' ? 'பாடக் குறிப்புகளைப் படித்து உரை எடுக்கப்படுகிறது...' : 'Reading document and extracting actual syllabus text...')}</span>
             </div>
             <button
               type="button"
               onClick={() => setExtracting(false)}
               className="mt-1 sm:mt-0 text-[11px] underline text-teal-900 hover:text-stone-900 font-semibold"
             >
-              Cancel / Input Manually
+              {audioLang === 'ta' ? 'நேரடியாக உள்ளிட / ரத்து செய்' : 'Cancel / Input Manually'}
             </button>
           </div>
         )}
@@ -623,11 +631,11 @@ export function TheoryPage() {
         <div className="space-y-2">
           <div className="flex items-center justify-between">
             <label className="text-sm font-semibold text-ink">
-              Extracted / Selected Syllabus Text ({fileName || 'No file selected'}):
+              {audioLang === 'ta' ? 'பாடத்திட்ட உரை' : 'Extracted / Selected Syllabus Text'} ({fileName || (audioLang === 'ta' ? 'கோப்பு தேர்ந்தெடுக்கப்படவில்லை' : 'No file selected')}):
             </label>
             {text && (
               <span className="text-xs text-stone-500 font-medium">
-                {text.length} characters loaded
+                {text.length} {audioLang === 'ta' ? 'எழுத்துக்கள் உள்ளன' : 'characters loaded'}
               </span>
             )}
           </div>
@@ -635,7 +643,7 @@ export function TheoryPage() {
             value={text}
             onChange={(e) => handleTextChange(e.target.value)}
             rows={6}
-            placeholder="Upload a PDF/photo or select an active syllabus above..."
+            placeholder={audioLang === 'ta' ? 'PDF/புகைப்படத்தைப் பதிவேற்றவும் அல்லது பாடக்குறிப்புகளை ஒட்டவும்...' : 'Upload a PDF/photo or select an active syllabus above...'}
             className="input resize-y font-normal text-sm leading-relaxed"
           />
         </div>
@@ -647,7 +655,9 @@ export function TheoryPage() {
           className="btn-primary w-full sm:w-auto bg-gradient-to-r from-teal-600 to-indigo-600 text-white font-bold py-3 px-8 rounded-xl shadow-lg transition-transform active:scale-95"
         >
           {processingAudio ? <Loader2 className="h-4 w-4 animate-spin inline mr-2" /> : <Volume2 className="h-4 w-4 inline mr-2" />}
-          {processingAudio ? 'Analyzing Syllabus & Creating Story...' : `Generate Audio Lessons (${audioLang === 'ta' ? 'Tamil' : 'English'})`}
+          {processingAudio
+            ? (audioLang === 'ta' ? 'பாடத்திட்டத்தை பகுப்பாய்வு செய்து பாடம் தயாரிக்கிறது...' : 'Analyzing Syllabus & Creating Story...')
+            : (audioLang === 'ta' ? 'குரல் பாடங்களை உருவாக்குக (தமிழ்)' : `Generate Audio Lessons (${audioLang === 'ta' ? 'Tamil' : 'English'})`)}
         </button>
       </div>
 
@@ -656,7 +666,7 @@ export function TheoryPage() {
         <div className="space-y-6 animate-fade-in">
           <h2 className="text-xl font-bold text-ink flex items-center gap-2">
             <Music className="h-6 w-6 text-purple-600" />
-            2. Your Generated Audio Lessons ({audioLang.toUpperCase()})
+            {audioLang === 'ta' ? '2. உங்களுக்கான குரல் பாடங்கள் (தமிழ்)' : `2. Your Generated Audio Lessons (${audioLang.toUpperCase()})`}
           </h2>
 
           <div className="grid gap-6 sm:grid-cols-2">
@@ -664,13 +674,13 @@ export function TheoryPage() {
             <div className="card p-6 border-2 border-teal-300 bg-teal-50/50 space-y-4 shadow-sm">
               <div className="flex items-center justify-between">
                 <span className="rounded-full bg-teal-200 px-3 py-1 text-xs font-bold text-teal-900">
-                  🔊 1. Text-to-Speech Mode (Priority • Direct Verbatim)
+                  🔊 1. {audioLang === 'ta' ? 'நேரடி பாட வாசிப்பு முறை' : 'Text-to-Speech Mode (Priority • Direct Verbatim)'}
                 </span>
-                <span className="text-xs text-stone-500 font-semibold">Language: {audioLang === 'ta' ? 'தமிழ் (Tamil)' : 'English'}</span>
+                <span className="text-xs text-stone-500 font-semibold">{audioLang === 'ta' ? 'மொழி: தமிழ்' : 'Language: English'}</span>
               </div>
               <div>
                 <h3 className="text-lg font-bold text-ink">
-                  {audioLang === 'ta' ? 'நேரடி பாடக் குரல் வாசிப்பு (அப்படியே வாசித்தல்)' : 'Direct Syllabus Audio Reader (Verbatim)'}
+                  {audioLang === 'ta' ? 'நேரடி பாடக் குரல் வாசிப்பு' : 'Direct Syllabus Audio Reader (Verbatim)'}
                 </h3>
                 {fileName && (
                   <p className="text-xs font-semibold text-teal-800 line-clamp-1 mt-0.5">
@@ -681,7 +691,7 @@ export function TheoryPage() {
               <p className="text-xs text-stone-600 line-clamp-3 leading-relaxed">
                 {text.trim()
                   ? (text.trim().length > 220 ? text.trim().slice(0, 220) + '...' : text.trim())
-                  : 'Listen to the exact extracted syllabus text read aloud verbatim without any modification or omission.'}
+                  : (audioLang === 'ta' ? 'பாடக் குறிப்புகள் மாற்றங்கள் ஏதுமின்றி நேரடியாக வாசிக்கப்படும்.' : 'Listen to the exact extracted syllabus text read aloud verbatim without any modification or omission.')}
               </p>
 
               <div className="flex items-center gap-3 pt-2">
@@ -698,16 +708,16 @@ export function TheoryPage() {
                     <Play className="h-4 w-4" />
                   )}
                   {loadingAudioMode === 'tutor'
-                    ? 'Synthesizing Voice...'
+                    ? (audioLang === 'ta' ? 'குரல் தயாராகிறது...' : 'Synthesizing Voice...')
                     : playingSpeech
-                      ? 'Pause Speech'
-                      : 'Play Text-to-Speech'}
+                      ? (audioLang === 'ta' ? 'நிறுத்து' : 'Pause Speech')
+                      : (audioLang === 'ta' ? 'பாடத்தைக் கேள்' : 'Play Text-to-Speech')}
                 </button>
                 <button
                   onClick={() => handleDownloadAudio('Text-to-Speech')}
                   disabled={downloadingMode === 'tutor'}
                   className="rounded-xl bg-white border border-teal-300 p-3 text-teal-800 hover:bg-teal-100 shadow-sm ml-auto cursor-pointer disabled:opacity-60 flex items-center justify-center min-w-[44px] min-h-[44px]"
-                  title="Download Speech Audio MP3"
+                  title={audioLang === 'ta' ? 'குரல் பாடத்தை MP3 ஆக பதிவிறக்கு' : 'Download Speech Audio MP3'}
                 >
                   {downloadingMode === 'tutor' ? (
                     <Loader2 className="h-5 w-5 animate-spin text-teal-700" />
@@ -722,15 +732,15 @@ export function TheoryPage() {
             <div className="card p-6 border-2 border-purple-200 bg-purple-50/40 space-y-4 shadow-sm">
               <div className="flex items-center justify-between">
                 <span className="rounded-full bg-purple-200 px-3 py-1 text-xs font-bold text-purple-900">
-                  📖 2. Story Mode (Professor Masterclass • A to Z)
+                  📖 2. {audioLang === 'ta' ? 'கதை வடிவிலான எளிய பாடம்' : 'Story Mode (Professor Masterclass • A to Z)'}
                 </span>
-                <span className="text-xs text-stone-500 font-semibold">Language: {audioLang === 'ta' ? 'தமிழ் (Tamil)' : 'English'}</span>
+                <span className="text-xs text-stone-500 font-semibold">{audioLang === 'ta' ? 'மொழி: தமிழ்' : 'Language: English'}</span>
               </div>
               <h3 className="text-lg font-bold text-ink">
-                {cleanSpokenDisplay(storyData?.title) || (audioLang === 'ta' ? 'விரிவான பேராசிரியப் பாடம் (A to Z)' : 'Comprehensive Professor Lecture (A to Z)')}
+                {cleanSpokenDisplay(storyData?.title) || (audioLang === 'ta' ? 'விரிவான எளிய பாடக் கதை' : 'Comprehensive Professor Lecture (A to Z)')}
               </h3>
               <p className="text-xs text-stone-600 line-clamp-3 leading-relaxed">
-                {cleanSpokenDisplay(storyData?.story) || 'In-depth academic lecture analyzing the core principles, behavior, and working mechanisms from A to Z with zero fictional metaphors.'}
+                {cleanSpokenDisplay(storyData?.story) || (audioLang === 'ta' ? 'பாடத்தின் அடிப்படைக் கருத்துக்களை மிக எளிதாக விளக்கும் உரையாடல் பாடம்.' : 'In-depth academic lecture analyzing the core principles, behavior, and working mechanisms from A to Z with zero fictional metaphors.')}
               </p>
 
               <div className="flex items-center gap-3 pt-2">
@@ -747,16 +757,16 @@ export function TheoryPage() {
                     <Play className="h-4 w-4" />
                   )}
                   {loadingAudioMode === 'story'
-                    ? 'Synthesizing Voice...'
+                    ? (audioLang === 'ta' ? 'குரல் தயாராகிறது...' : 'Synthesizing Voice...')
                     : playingStory
-                      ? 'Pause Story'
-                      : 'Play Story Audio'}
+                      ? (audioLang === 'ta' ? 'நிறுத்து' : 'Pause Story')
+                      : (audioLang === 'ta' ? 'கதையைக் கேள்' : 'Play Story Audio')}
                 </button>
                 <button
                   onClick={() => handleDownloadAudio('Story')}
                   disabled={downloadingMode === 'story'}
                   className="rounded-xl bg-white border border-purple-300 p-3 text-purple-800 hover:bg-purple-100 shadow-sm ml-auto cursor-pointer disabled:opacity-60 flex items-center justify-center min-w-[44px] min-h-[44px]"
-                  title="Download Story Audio MP3"
+                  title={audioLang === 'ta' ? 'கதை பாடத்தை MP3 ஆக பதிவிறக்கு' : 'Download Story Audio MP3'}
                 >
                   {downloadingMode === 'story' ? (
                     <Loader2 className="h-5 w-5 animate-spin text-purple-700" />

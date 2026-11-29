@@ -75,7 +75,7 @@ export function ScanUploader({
   const handleSubmit = async () => {
     const finalContent = text.trim();
     if (!finalContent) {
-      setError('Please upload a document, photo, or paste notes to continue.');
+      setError(language === 'ta' ? 'தொடர ஆவணம் அல்லது புகைப்படத்தைப் பதிவேற்றவும் அல்லது குறிப்புகளை ஒட்டவும்.' : 'Please upload a document, photo, or paste notes to continue.');
       return;
     }
     
@@ -84,13 +84,13 @@ export function ScanUploader({
     try {
       await onSubmit({ 
         text: finalContent, 
-        fileName: fileName || 'Uploaded Study Material', 
+        fileName: fileName || (language === 'ta' ? 'பதிவேற்றிய பாடக் குறிப்புகள்' : 'Uploaded Study Material'), 
         kind, 
-        chapterHint: chapterHint.trim() || courseLabel || 'Syllabus Chapter' 
+        chapterHint: chapterHint.trim() || courseLabel || (language === 'ta' ? 'பாடத்திட்ட பாடம்' : 'Syllabus Chapter') 
       });
     } catch (err) {
       console.error('Submission error:', err);
-      setError(err instanceof Error ? err.message : 'Could not process submission.');
+      setError(err instanceof Error ? err.message : (language === 'ta' ? 'பதிவேற்றத்தை செயலாக்க முடியவில்லை.' : 'Could not process submission.'));
     } finally {
       setSubmitting(false);
     }
@@ -213,7 +213,7 @@ export function ScanUploader({
           placeholder={t('pasteLabel')}
           className="input min-h-44 resize-y font-normal leading-relaxed"
         />
-        <p className="text-xs text-stone-500">{text.length.toLocaleString()} characters</p>
+        <p className="text-xs text-stone-500">{text.length.toLocaleString()} {language === 'ta' ? 'எழுத்துக்கள்' : 'characters'}</p>
       </div>
 
       <div className="space-y-2">
@@ -226,7 +226,7 @@ export function ScanUploader({
           onChange={(event) => setChapterHint(event.target.value)}
           maxLength={100}
           className="input"
-          placeholder="e.g. Chapter 1: Newton's Laws"
+          placeholder={language === 'ta' ? 'எ.கா: பாடம் 1: இயக்க விதிகள்' : "e.g. Chapter 1: Newton's Laws"}
         />
       </div>
 

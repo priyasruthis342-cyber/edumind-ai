@@ -83,7 +83,7 @@ export function ProgressPage() {
   const missedStudy = notificationsEnabled && !studiedToday;
 
   const goals = [
-    { key: 'goalStudy', hint: missedStudy ? '⚠️ Today study session pending!' : 'progressGoalStudyHint', done: studiedToday },
+    { key: 'goalStudy', hint: missedStudy ? (language === 'ta' ? '⚠️ இன்றைய படிப்பு இன்னும் முடியவில்லை!' : '⚠️ Today study session pending!') : 'progressGoalStudyHint', done: studiedToday },
     { key: 'goalQuiz', hint: 'progressGoalQuizHint', done: quizzedToday },
   ];
   const xpPercent = Math.round(level.fraction * 100);
@@ -105,7 +105,7 @@ export function ProgressPage() {
       <div className="flex flex-wrap items-center justify-between gap-4 bg-white/90 dark:bg-slate-800/90 backdrop-blur-md p-4 rounded-2xl border border-stone-200 dark:border-slate-700 shadow-sm">
         <div className="flex items-center gap-2">
           <Award className="h-5 w-5 text-amber-500" />
-          <span className="text-xs font-bold uppercase tracking-wider">Student Progress Hub</span>
+          <span className="text-xs font-bold uppercase tracking-wider">{language === 'ta' ? 'மாணவர் முன்னேற்றப் பக்கம்' : 'Student Progress Hub'}</span>
         </div>
 
         <div className="flex items-center gap-3">
@@ -120,7 +120,7 @@ export function ProgressPage() {
             }`}
           >
             {notificationsEnabled ? <Bell className="h-4 w-4" /> : <BellOff className="h-4 w-4" />}
-            {notificationsEnabled ? "Notifications: ON" : "Notifications: OFF"}
+            {notificationsEnabled ? (language === 'ta' ? "அறிவிப்புகள்: ஆன்" : "Notifications: ON") : (language === 'ta' ? "அறிவிப்புகள்: ஆஃப்" : "Notifications: OFF")}
           </button>
 
           {/* Dark Mode Toggle Button */}
@@ -134,7 +134,7 @@ export function ProgressPage() {
             }`}
           >
             {darkMode ? <Moon className="h-4 w-4" /> : <Sun className="h-4 w-4 text-amber-500" />}
-            {darkMode ? "Dark Mode: ON" : "Dark Mode: OFF"}
+            {darkMode ? (language === 'ta' ? "இருண்ட பார்வை: ஆன்" : "Dark Mode: ON") : (language === 'ta' ? "பகல் பார்வை: ஆன்" : "Dark Mode: OFF")}
           </button>
         </div>
       </div>
