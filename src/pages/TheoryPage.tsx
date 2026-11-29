@@ -115,6 +115,12 @@ export function TheoryPage() {
     stopSpeaking();
     setPlayingStory(false);
     setPlayingSpeech(false);
+    if (storyAudioUrl) {
+      try { URL.revokeObjectURL(storyAudioUrl); } catch {}
+    }
+    if (tutorAudioUrl) {
+      try { URL.revokeObjectURL(tutorAudioUrl); } catch {}
+    }
     setStoryAudioUrl(null);
     setTutorAudioUrl(null);
     setStoryAudioBlob(null);
@@ -303,8 +309,8 @@ export function TheoryPage() {
     }, 15000);
 
     try {
-      // Pass the real cleaned dynamic syllabus text to the Gemini story converter
-      const generated = await fetchGeminiStory(dynamicText, audioLang);
+      // Pass the real cleaned dynamic syllabus text to the Gemini story converter (Story Mode is always Tamil)
+      const generated = await fetchGeminiStory(dynamicText, 'ta');
       clearTimeout(safetyTimer);
       if (generated) {
         generated.title = cleanSpokenDisplay(generated.title) || fileName || 'Syllabus Lesson';
@@ -414,7 +420,7 @@ export function TheoryPage() {
         let currentStory = storyData;
         if (!currentStory) {
           try {
-            currentStory = await fetchGeminiStory(dynamicText, audioLang);
+            currentStory = await fetchGeminiStory(dynamicText, 'ta');
             setStoryData(currentStory);
             setAudioGenerated(true);
           } catch {
@@ -439,7 +445,8 @@ export function TheoryPage() {
       // Safe length for single neural audio payload (~3000 chars)
       const cleanContent = cleanSyllabusForSpeech(contentToSpeak).slice(0, 3000);
 
-      const blob = await fetchSynthesizedSpeech(cleanContent, audioLang, mode);
+      const targetAudioLang = isStory ? 'ta' : audioLang;
+      const blob = await fetchSynthesizedSpeech(cleanContent, targetAudioLang, mode);
       const url = URL.createObjectURL(blob);
       if (isStory) {
         setStoryAudioBlob(blob);
@@ -771,19 +778,19 @@ export function TheoryPage() {
               </div>
             </div>
 
-            {/* 2. Story Mode Card: Spoken Narrative of the Exact Syllabus */}
+            {/* 2. Story Mode Card: Spoken Narrative in Tamil */}
             <div className="card p-6 border-2 border-purple-200 bg-purple-50/40 space-y-4 shadow-sm">
               <div className="flex items-center justify-between">
                 <span className="rounded-full bg-purple-200 px-3 py-1 text-xs font-bold text-purple-900">
-                  📖 2. {audioLang === 'ta' ? 'கதை வடிவிலான எளிய பாடம்' : 'Story Mode (Professor Masterclass • A to Z)'}
+                  📖 2. {language === 'ta' ? 'கதை வடிவிலான எளிய பாடம்' : 'Story Mode (Tamil Story & Spoken Audio)'}
                 </span>
-                <span className="text-xs text-stone-500 font-semibold">{audioLang === 'ta' ? 'மொழி: தமிழ்' : 'Language: English'}</span>
+                <span className="text-xs text-purple-700 bg-purple-100/90 px-2.5 py-0.5 rounded-full font-bold">தமிழ்</span>
               </div>
               <h3 className="text-lg font-bold text-ink">
-                {cleanSpokenDisplay(storyData?.title) || (audioLang === 'ta' ? 'விரிவான எளிய பாடக் கதை' : 'Comprehensive Professor Lecture (A to Z)')}
+                {cleanSpokenDisplay(storyData?.title) || (language === 'ta' ? 'சுருக்கமான தமிழ்க் கதைப் பாடம்' : 'Simple Tamil Story Lesson')}
               </h3>
               <p className="text-xs text-stone-600 line-clamp-3 leading-relaxed">
-                {cleanSpokenDisplay(storyData?.story) || (audioLang === 'ta' ? 'பாடத்தின் அடிப்படைக் கருத்துக்களை மிக எளிதாக விளக்கும் உரையாடல் பாடம்.' : 'In-depth academic lecture analyzing the core principles, behavior, and working mechanisms from A to Z with zero fictional metaphors.')}
+                {cleanSpokenDisplay(storyData?.story) || 'பாடத்தின் அடிப்படைக் கருத்துக்களை மிக எளிதாக விளக்கும் உரையாடல் பாடம்.'}
               </p>
 
               <div className="flex items-center gap-3 pt-2">

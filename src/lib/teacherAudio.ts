@@ -6,7 +6,7 @@
 // ─────────────────────────────────────────────────────────────
 
 import { fetchTeacherAudioUrl } from './geminiApi';
-import { findVoice } from './speech';
+import { findVoice, toSpokenMath } from './speech';
 
 class CentralTeacherAudioController {
   private currentRequestId = 0;
@@ -89,13 +89,8 @@ class CentralTeacherAudioController {
       }
     };
 
-    // 2. Clean text from LaTeX / formulas so spoken voice reads naturally
-    const spokenText = text
-      .replace(/\$\$[\s\S]*?\$\$/g, ' ')
-      .replace(/\$[^\$]*?\$/g, (m) => m.replace(/[\$\\]/g, ''))
-      .replace(/[*_#`]/g, '')
-      .replace(/\s+/g, ' ')
-      .trim();
+    // 2. Clean and convert mathematical symbols/expressions into natural spoken terms
+    const spokenText = toSpokenMath(text);
 
     // 3. Try Backend Neural TTS
     try {

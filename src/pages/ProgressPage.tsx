@@ -2,7 +2,8 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Award, CheckCircle2, Crown, Lock, Target, Moon, Sun, Sparkles,
   BookOpen, Flame, Camera, Info, Bell, BellOff, Clock, TrendingUp,
-  AlertCircle, RefreshCw, Compass, ArrowRight, CheckCircle, Play, Pause, RotateCcw, Check, Star
+  AlertCircle, RefreshCw, Compass, ArrowRight, CheckCircle, Play, Pause, RotateCcw, Check, Star,
+  GraduationCap
 } from 'lucide-react';
 import { useApp } from '@/context/useApp';
 import { listPlans, listQuizAttempts, listScans, getProfile } from '@/lib/data';
@@ -233,7 +234,8 @@ export function ProgressPage() {
   // Daily Goal Target
   const [dailyGoalTarget, setDailyGoalTarget] = useState<number>(() => {
     try {
-      return parseInt(localStorage.getItem('edumind_daily_goal_target') || '2', 10);
+      const val = parseInt(localStorage.getItem('edumind_daily_goal_target') || '2', 10);
+      return Number.isFinite(val) && val > 0 ? val : 2;
     } catch {
       return 2;
     }
@@ -242,6 +244,10 @@ export function ProgressPage() {
   // User's Department chosen when entering the app (strictly filtered, zero hardcoded CSE defaults)
   const [selectedDeptKey, setSelectedDeptKey] = useState<string | null>(() => {
     try {
+      const directKey = localStorage.getItem('edumind_selected_curriculum');
+      if (directKey && CURRICULUM_RECOMMENDATIONS[directKey]) {
+        return directKey;
+      }
       const stored = localStorage.getItem('edumind_user_dept') || localStorage.getItem('edumind_user_course');
       if (stored) {
         const norm = stored.toLowerCase();
@@ -310,17 +316,24 @@ export function ProgressPage() {
   const [completedTasks, setCompletedTasks] = useState<Record<string, boolean>>(() => {
     try {
       const stored = localStorage.getItem('edumind_completed_tasks_today');
-      return stored ? JSON.parse(stored) : {};
+      if (stored) {
+        const parsed = JSON.parse(stored);
+        if (parsed && typeof parsed === 'object') return parsed;
+      }
+      return {};
     } catch {
       return {};
     }
   });
 
+  const safeCompletedTasks = (completedTasks && typeof completedTasks === 'object') ? completedTasks : {};
+
   // Study time spent today (in seconds)
   const [studySecondsToday, setStudySecondsToday] = useState<number>(() => {
     try {
       const stored = localStorage.getItem('edumind_study_seconds_today');
-      return stored ? parseInt(stored, 10) : 0;
+      const val = stored ? parseInt(stored, 10) : 0;
+      return Number.isFinite(val) && val >= 0 ? val : 0;
     } catch {
       return 0;
     }
@@ -847,8 +860,8 @@ export function ProgressPage() {
                   </span>
                   <span className="text-indigo-700 font-extrabold">
                     {Math.round(
-                      (activeCurriculum.topics.filter((_, idx) => !!completedTasks[`task_${idx}`]).length /
-                        (activeCurriculum.topics.length || 1)) *
+                      ((activeCurriculum?.topics || []).filter((_, idx) => !!safeCompletedTasks[`task_${idx}`]).length /
+                        ((activeCurriculum?.topics || []).length || 1)) *
                         100
                     )}%
                   </span>
@@ -858,8 +871,8 @@ export function ProgressPage() {
                     className="h-full rounded-full bg-gradient-to-r from-teal-500 to-indigo-600 transition-all duration-500"
                     style={{
                       width: `${Math.round(
-                        (activeCurriculum.topics.filter((_, idx) => !!completedTasks[`task_${idx}`]).length /
-                          (activeCurriculum.topics.length || 1)) *
+                        ((activeCurriculum?.topics || []).filter((_, idx) => !!safeCompletedTasks[`task_${idx}`]).length /
+                          ((activeCurriculum?.topics || []).length || 1)) *
                           100
                       )}%`,
                     }}
@@ -918,9 +931,9 @@ export function ProgressPage() {
 
             {/* Task-based Study Units with Live Countdown Timers */}
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 pt-1">
-              {activeCurriculum.topics.map((tItem, idx) => {
+              {(activeCurriculum?.topics || []).map((tItem, idx) => {
                 const taskId = `task_${idx}`;
-                const isCompleted = !!completedTasks[taskId];
+                const isCompleted = !!safeCompletedTasks[taskId];
                 const duration = tItem.marks.includes('12') ? 35 : tItem.marks.includes('8') ? 25 : 15;
                 const isThisTimerActive = activeTimerTask === taskId;
                 const isCelebrating = celebrationTaskId === taskId;

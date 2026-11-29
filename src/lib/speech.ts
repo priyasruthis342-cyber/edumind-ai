@@ -113,27 +113,106 @@ export async function translateForAudio(text: string, target: LanguageCode): Pro
   return data.translated;
 }
 
-export function cleanTeacherSpeechForClassroom(text: string): string {
-  if (!text || typeof text !== 'string') return text;
-  return text
-    .replace(/சமன்பாட்டின்/g, 'equation-ல')
-    .replace(/சமன்பாட்டில்/g, 'equation-ல')
-    .replace(/சமன்பாட்டுக்கு/g, 'equation-க்கு')
-    .replace(/சமன்பாடு/g, 'equation')
-    .replace(/சமன்பாடுகள்/g, 'equations')
-    .replace(/வகுப்பாடு/g, 'divide')
-    .replace(/வகுக்கிறோம்/g, 'divide பண்றோம்')
-    .replace(/வகுத்தல்/g, 'divide')
-    .replace(/கழிக்கிறோம்/g, 'subtract பண்றோம்')
-    .replace(/கழித்தல்/g, 'subtract')
-    .replace(/கூட்டுகிறோம்/g, 'add பண்றோம்')
-    .replace(/கூட்டல்/g, 'add')
-    .replace(/பெருக்குகிறோம்/g, 'multiply பண்றோம்')
-    .replace(/பெருக்கல்/g, 'multiply')
-    .replace(/சூத்திரம்/g, 'formula')
-    .replace(/சூத்திரத்தில்/g, 'formula-ல')
-    .replace(/படிநிலைகள்/g, 'steps')
+export function toSpokenMath(text: string): string {
+  if (!text || typeof text !== 'string') return '';
+
+  let out = text;
+
+  // 1. Remove LaTeX enclosing dollar delimiters
+  out = out.replace(/\$\$([\s\S]*?)\$\$/g, '$1');
+  out = out.replace(/\$([^\$]*?)\$/g, '$1');
+
+  // 2. Normalize LaTeX formatting & common commands
+  out = out.replace(/\\text\{([^}]+)\}/g, '$1');
+  out = out.replace(/\\mathbf\{([^}]+)\}/g, '$1');
+  out = out.replace(/\\mathit\{([^}]+)\}/g, '$1');
+  out = out.replace(/\\rm\{([^}]+)\}/g, '$1');
+
+  // 3. Roots:
+  // e.g. \sqrt[3]{2} or \sqrt[n]{x}
+  out = out.replace(/\\sqrt\[3\]\{([^}]+)\}/g, 'cube root of $1');
+  out = out.replace(/\\sqrt\[4\]\{([^}]+)\}/g, 'fourth root of $1');
+  out = out.replace(/\\sqrt\[(\d+)\]\{([^}]+)\}/g, '$1-th root of $2');
+  out = out.replace(/\\sqrt\{([^}]+)\}/g, 'square root of $1');
+  out = out.replace(/√\s*\(?([^)\s]+)\)?/g, 'square root of $1');
+
+  // 4. Fractions:
+  // \frac{a}{b} -> a by b
+  out = out.replace(/\\frac\{([^}]+)\}\{([^}]+)\}/g, '($1 by $2)');
+  // Clean single-number fractions e.g. 1/4 -> 1 by 4
+  out = out.replace(/(\d+)\s*\/\s*(\d+)/g, '$1 by $2');
+
+  // 5. Exponents / Powers:
+  // e.g. x^{1/3} or 2^{1/3} -> 2 power 1 by 3
+  out = out.replace(/([a-zA-Z0-9]+)\^\{([^}]+)\}/g, (_match, base, exp) => {
+    if (exp === '2') return `${base} square`;
+    if (exp === '3') return `${base} cube`;
+    return `${base} power ${exp}`;
+  });
+  out = out.replace(/([a-zA-Z0-9]+)\^2\b/g, '$1 square');
+  out = out.replace(/([a-zA-Z0-9]+)\^3\b/g, '$1 cube');
+  out = out.replace(/([a-zA-Z0-9]+)\^([a-zA-Z0-9]+)/g, '$1 power $2');
+
+  // 6. Operators and Relations:
+  out = out.replace(/\\times\b|×|\*/g, ' multiplied by ');
+  out = out.replace(/\\div\b|÷/g, ' divided by ');
+  out = out.replace(/\\pm\b|±/g, ' plus or minus ');
+  out = out.replace(/\\neq\b|!=/g, ' not equal to ');
+  out = out.replace(/\\leq\b|\\le\b|<=/g, ' less than or equal to ');
+  out = out.replace(/\\geq\b|\\ge\b|>=/g, ' greater than or equal to ');
+  out = out.replace(/\\approx\b|≈/g, ' approximately equals ');
+  out = out.replace(/\\in\b|∈/g, ' in ');
+  out = out.replace(/\\subset\b|⊂/g, ' subset of ');
+  out = out.replace(/\\cup\b|∪/g, ' union ');
+  out = out.replace(/\\cap\b|∩/g, ' intersection ');
+
+  // 7. Math symbols:
+  out = out.replace(/\\pi\b|π/g, ' pi ');
+  out = out.replace(/\\theta\b|θ/g, ' theta ');
+  out = out.replace(/\\alpha\b|α/g, ' alpha ');
+  out = out.replace(/\\beta\b|β/g, ' beta ');
+  out = out.replace(/\\delta\b|Δ|δ/g, ' delta ');
+  out = out.replace(/\\infty\b|∞/g, ' infinity ');
+
+  // 8. Equality & basic signs with surrounding spaces
+  out = out.replace(/\s*=\s*/g, ' equals ');
+  out = out.replace(/\s*\+\s*/g, ' plus ');
+  out = out.replace(/([0-9a-zA-Z])\s*-\s*([0-9a-zA-Z])/g, '$1 minus $2');
+
+  // 9. Avoid archaic "Kanitha Tamil" words in speech - replace with modern classroom Tamil & English math terms
+  out = out
+    .replace(/வர்க்கமூலம்/g, 'square root')
+    .replace(/வர்க்கம்/g, 'square')
+    .replace(/கனமூலம்/g, 'cube root')
+    .replace(/கனம்/g, 'cube')
+    .replace(/பகுத்தல்/g, 'divided by')
+    .replace(/வகுத்தல்/g, 'divided by')
+    .replace(/வகுக்க/g, 'divide பண்ண')
+    .replace(/பெருக்கல்/g, 'multiplied by')
+    .replace(/பெருக்க/g, 'multiply பண்ண')
+    .replace(/கூட்டல்/g, 'addition')
+    .replace(/கழித்தல்/g, 'subtraction')
+    .replace(/தொகுதி/g, 'numerator')
+    .replace(/பகுதி/g, 'denominator')
+    .replace(/மீ\.பொ\.வ/g, 'HCF')
+    .replace(/மீ\.பொ\.ம|மீ\.சி\.ம/g, 'LCM')
+    .replace(/காரணி/g, 'factor')
+    .replace(/காரணிப்படுத்த/g, 'factorize பண்ண')
+    .replace(/வரிசை/g, 'order')
     .replace(/படிநிலை/g, 'step')
+    .replace(/படிநிலைகள்/g, 'steps')
+    .replace(/சமன்பாடு/g, 'equation')
+    .replace(/சூத்திரம்/g, 'formula')
     .replace(/விடை/g, 'answer')
     .replace(/மதிப்பு/g, 'value');
+
+  // Clean extra spaces & punctuation
+  out = out.replace(/\s+/g, ' ').trim();
+
+  return out;
+}
+
+export function cleanTeacherSpeechForClassroom(text: string): string {
+  if (!text || typeof text !== 'string') return text;
+  return toSpokenMath(text);
 }

@@ -1,4 +1,4 @@
-import { useState, useEffect, type FormEvent } from 'react';
+import { useState, useEffect, lazy, Suspense, type FormEvent } from 'react';
 import { BookOpen, Loader2, Sparkles, Trophy, Zap } from 'lucide-react';
 import { AppProvider } from '@/context/AppContext';
 import { useApp } from '@/context/useApp';
@@ -7,16 +7,19 @@ import type { Route } from '@/lib/router';
 import { AppShell } from '@/components/AppShell';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { ErrorNotice, Spinner } from '@/components/ui';
-import { HomePage } from '@/pages/HomePage';
-import { ProgressPage } from '@/pages/ProgressPage';
-import { ScanPage } from '@/pages/ScanPage';
-import { StudyPage } from '@/pages/StudyPage';
-import { TheoryPage } from '@/pages/TheoryPage';
-import { MathStudyPage } from '@/pages/MathStudyPage';
 import { LanguageSelect } from '@/components/LanguageSelect';
 import { BookIllustration } from '@/components/BookIllustration';
 import { PaywallGate } from '@/components/PaywallGate';
 import { saveUserToMongoDB } from '@/lib/authApi';
+import { performStorageCleanup, initSlowRequestLogging } from '@/lib/storageCleanup';
+
+// Code-split routes / lazy-load pages for high mobile speed & minimal initial bundle
+const HomePage = lazy(() => import('@/pages/HomePage').then((m) => ({ default: m.HomePage })));
+const ProgressPage = lazy(() => import('@/pages/ProgressPage').then((m) => ({ default: m.ProgressPage })));
+const ScanPage = lazy(() => import('@/pages/ScanPage').then((m) => ({ default: m.ScanPage })));
+const StudyPage = lazy(() => import('@/pages/StudyPage').then((m) => ({ default: m.StudyPage })));
+const TheoryPage = lazy(() => import('@/pages/TheoryPage').then((m) => ({ default: m.TheoryPage })));
+const MathStudyPage = lazy(() => import('@/pages/MathStudyPage').then((m) => ({ default: m.MathStudyPage })));
 
 // வெல்கம் / கிரியேட் அக்கவுண்ட் ஸ்கிரீன்
 function WelcomeAuthScreen({ onLoginSuccess }: { onLoginSuccess: () => void }) {
@@ -154,40 +157,55 @@ function WelcomeAuthScreen({ onLoginSuccess }: { onLoginSuccess: () => void }) {
 }
 
 function renderRoute(route: Route) {
-  switch (route.name) {
-    case 'scan':
-      return (
-        <PaywallGate>
-          <ScanPage course={route.course} />
-        </PaywallGate>
-      );
-    case 'theory':
-      return (
-        <PaywallGate>
-          <TheoryPage />
-        </PaywallGate>
-      );
-    case 'math':
-      return (
-        <PaywallGate>
-          <MathStudyPage />
-        </PaywallGate>
-      );
-    case 'study':
-      return (
-        <PaywallGate>
-          {route.scanId ? <StudyPage id={route.scanId} /> : <HomePage />}
-        </PaywallGate>
-      );
-    case 'progress':
-      return (
-        <PaywallGate>
-          <ProgressPage />
-        </PaywallGate>
-      );
-    case 'home':
-      return <HomePage />;
-  }
+  const content = (() => {
+    switch (route.name) {
+      case 'scan':
+        return (
+          <PaywallGate>
+            <ScanPage course={route.course} />
+          </PaywallGate>
+        );
+      case 'theory':
+        return (
+          <PaywallGate>
+            <TheoryPage />
+          </PaywallGate>
+        );
+      case 'math':
+        return (
+          <PaywallGate>
+            <MathStudyPage />
+          </PaywallGate>
+        );
+      case 'study':
+        return (
+          <PaywallGate>
+            {route.scanId ? <StudyPage id={route.scanId} /> : <HomePage />}
+          </PaywallGate>
+        );
+      case 'progress':
+        return (
+          <PaywallGate>
+            <ProgressPage />
+          </PaywallGate>
+        );
+      case 'home':
+        return <HomePage />;
+    }
+  })();
+
+  return (
+    <Suspense
+      fallback={
+        <div className="flex flex-col items-center justify-center min-h-[350px] p-8 space-y-3">
+          <Spinner />
+          <p className="text-xs font-bold text-stone-500 animate-pulse">Loading study page...</p>
+        </div>
+      }
+    >
+      {content}
+    </Suspense>
+  );
 }
 
 function AppBody() {
@@ -202,8 +220,13 @@ function AppBody() {
     }
   });
 
-  // Pre-warm Render backend on initial app load to eliminate cold-start delays
+  // Pre-warm Render backend on initial app load & perform cache hygiene + slow request tracking
   useEffect(() => {
+    try {
+      performStorageCleanup();
+      initSlowRequestLogging();
+    } catch {}
+
     try {
       const backendUrl = import.meta.env.VITE_BACKEND_URL || 'https://edumind-backend-ropy.onrender.com';
       void fetch(`${backendUrl}/api/health`, { method: 'GET', keepalive: true }).catch(() => {});

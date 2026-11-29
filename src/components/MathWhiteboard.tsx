@@ -799,9 +799,9 @@ export function MathWhiteboard({
                         <span className="font-bold text-amber-950 text-[11px] flex items-center gap-1">
                           <span>•</span>
                           <span>{isTamil ? `படி ${idx + 1}:` : `Step ${idx + 1}:`}</span>
-                          {isRoughObj && rough.operation && (
+                          {isRoughObj && (rough.operation || rough.explanation) && (
                             <span className="text-[10px] font-semibold bg-amber-200/90 text-amber-900 px-1.5 py-0.5 rounded truncate max-w-[170px]">
-                              {rough.operation}
+                              {rough.operation || rough.explanation}
                             </span>
                           )}
                         </span>
@@ -815,17 +815,17 @@ export function MathWhiteboard({
                       </div>
 
                       {/* Explicit step calculation, place values, carries, and intervals */}
-                      {isRoughObj && (rough.detail || rough.expression) ? (
+                      {isRoughObj && (rough.detail || rough.calculation || rough.expression) ? (
                         <div className="space-y-1.5 my-1 text-xs font-mono">
-                          {rough.expression && (
+                          {(rough.expression || (rough.calculation && rough.detail && rough.calculation !== rough.detail)) && (
                             <div className="text-[11px] text-stone-700">
                               <span className="text-[10px] text-stone-500 font-sans mr-1">{isTamil ? 'அமைப்பு:' : 'Expr:'}</span>
-                              <RenderMathText text={rough.expression} />
+                              <RenderMathText text={rough.expression || rough.calculation} />
                             </div>
                           )}
-                          {rough.detail && (
+                          {(rough.detail || rough.calculation) && (
                             <div className="text-amber-950 bg-white/70 p-2 rounded-lg border border-amber-200/80 leading-relaxed overflow-x-auto whitespace-pre-wrap">
-                              <RenderMathText text={rough.detail} />
+                              <RenderMathText text={rough.detail || rough.calculation} />
                             </div>
                           )}
                           {rough.result && (
@@ -837,7 +837,7 @@ export function MathWhiteboard({
                           )}
                         </div>
                       ) : (
-                        <div className="font-mono text-xs text-stone-900 overflow-x-auto">
+                        <div className="font-mono text-xs text-stone-900 overflow-x-auto bg-white/70 p-2 rounded-lg border border-amber-200/80">
                           <RenderMathText text={typeof rough === 'string' && rough ? rough : step.board} />
                         </div>
                       )}

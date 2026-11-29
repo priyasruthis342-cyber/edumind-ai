@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120">
+  <defs>
+    <linearGradient id="bgGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#1e1b4b"/>
+      <stop offset="100%" stop-color="#312e81"/>
+    </linearGradient>
+    <linearGradient id="suitGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#1e293b"/>
+      <stop offset="100%" stop-color="#0f172a"/>
+    </linearGradient>
+    <linearGradient id="skinGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#f5d0b0"/>
+      <stop offset="100%" stop-color="#dfa980"/>
+    </linearGradient>
+    <linearGradient id="hairGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#f1f5f9"/>
+      <stop offset="50%" stop-color="#cbd5e1"/>
+      <stop offset="100%" stop-color="#94a3b8"/>
+    </linearGradient>
+    <linearGradient id="goldRing" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#fbbf24"/>
+      <stop offset="100%" stop-color="#d97706"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Circular Base Background -->
+  <circle cx="60" cy="60" r="58" fill="url(#bgGrad)" stroke="url(#goldRing)" stroke-width="4"/>
+
+  <!-- Stars / Radiance in background -->
+  <circle cx="28" cy="30" r="1.5" fill="#fef08a" opacity="0.8"/>
+  <circle cx="92" cy="28" r="1.5" fill="#fef08a" opacity="0.8"/>
+  <circle cx="34" cy="50" r="1" fill="#fff" opacity="0.6"/>
+  <circle cx="86" cy="48" r="1" fill="#fff" opacity="0.6"/>
+
+  <!-- Shoulders & Coat / Suit -->
+  <path d="M22 112 C24 92 36 82 52 80 L60 88 L68 80 C84 82 96 92 98 112 Z" fill="url(#suitGrad)"/>
+  
+  <!-- Bandhgala / High Collar Shirt -->
+  <path d="M50 78 L70 78 L68 88 L52 88 Z" fill="#334155"/>
+  <rect x="58" y="80" width="4" height="12" rx="1" fill="#e2e8f0"/>
+
+  <!-- Neck -->
+  <path d="M52 64 L68 64 L68 80 L52 80 Z" fill="url(#skinGrad)"/>
+
+  <!-- Head / Face -->
+  <ellipse cx="60" cy="52" rx="19" ry="22" fill="url(#skinGrad)"/>
+
+  <!-- Ears -->
+  <ellipse cx="40" cy="54" rx="3.5" ry="5.5" fill="#dfa980"/>
+  <ellipse cx="80" cy="54" rx="3.5" ry="5.5" fill="#dfa980"/>
+
+  <!-- Iconic Kalam Hairstyle (Center parted, flowing silver wings) -->
+  <path d="M38 52 C36 40 42 24 60 23 C78 24 84 40 82 52 C79 44 75 32 60 33 C45 32 41 44 38 52 Z" fill="url(#hairGrad)"/>
+  <!-- Left hair wing -->
+  <path d="M38 50 C32 46 32 60 38 66 C35 58 36 52 38 50 Z" fill="url(#hairGrad)"/>
+  <!-- Right hair wing -->
+  <path d="M82 50 C88 46 88 60 82 66 C85 58 84 52 82 50 Z" fill="url(#hairGrad)"/>
+  <!-- Forehead hairline detail -->
+  <path d="M44 34 C50 30 57 32 60 36 C63 32 70 30 76 34" stroke="#94a3b8" stroke-width="1.5" fill="none"/>
+
+  <!-- Eyebrows -->
+  <path d="M48 45 Q53 43 57 45" stroke="#64748b" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+  <path d="M63 45 Q67 43 72 45" stroke="#64748b" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+
+  <!-- Eyes & Gentle Crow's Feet Smile Lines -->
+  <ellipse cx="53" cy="49" rx="2.5" ry="1.8" fill="#1e293b"/>
+  <ellipse cx="67" cy="49" rx="2.5" ry="1.8" fill="#1e293b"/>
+  <circle cx="54" cy="48.5" r="0.7" fill="#fff"/>
+  <circle cx="68" cy="48.5" r="0.7" fill="#fff"/>
+  <path d="M46 50 Q48 51 50 50" stroke="#94a3b8" stroke-width="1" fill="none"/>
+  <path d="M70 50 Q72 51 74 50" stroke="#94a3b8" stroke-width="1" fill="none"/>
+
+  <!-- Nose -->
+  <path d="M60 49 L58 58 L62 58" stroke="#c28e67" stroke-width="1.5" fill="none" stroke-linecap="round"/>
+
+  <!-- Warm, Benevolent Smile -->
+  <path d="M51 63 Q60 69 69 63" stroke="#b45309" stroke-width="2" fill="none" stroke-linecap="round"/>
+  <!-- Smile crease -->
+  <path d="M49 61 Q50 64 52 65" stroke="#c28e67" stroke-width="1" fill="none"/>
+  <path d="M71 61 Q70 64 68 65" stroke="#c28e67" stroke-width="1" fill="none"/>
+</svg>

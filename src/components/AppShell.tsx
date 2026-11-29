@@ -132,10 +132,10 @@ export function AppShell({ children, route }: AppShellProps) {
 
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-3 py-2.5 sm:px-6 sm:py-3">
           {/* Logo & Brand Title */}
-          <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
+          <div className="flex items-center gap-2 sm:gap-3 shrink-0">
             {/* Small Rocket with Curved Star Trail SVG Logo */}
-            <div className="flex h-10 w-10 sm:h-11 sm:w-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-[#7C5CFF] via-[#FF5DA2] to-[#FF9F43] text-white shadow-md shadow-pink-500/25 ring-2 ring-white">
-              <svg viewBox="0 0 32 32" fill="none" className="h-6 w-6" xmlns="http://www.w3.org/2000/svg">
+            <div className="flex h-9 w-9 sm:h-11 sm:w-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-[#7C5CFF] via-[#FF5DA2] to-[#FF9F43] text-white shadow-md shadow-pink-500/25 ring-2 ring-white">
+              <svg viewBox="0 0 32 32" fill="none" className="h-5 w-5 sm:h-6 sm:w-6" xmlns="http://www.w3.org/2000/svg">
                 {/* Curved Star Trail */}
                 <path d="M4 28C8 26 12 21 15 15" stroke="#FFD93D" strokeWidth="2" strokeLinecap="round" strokeDasharray="1.5 2.5" />
                 <path d="M3 24C6 22 9 19 12 14" stroke="#FFF" strokeWidth="1.2" strokeLinecap="round" opacity="0.8" />
@@ -155,52 +155,55 @@ export function AppShell({ children, route }: AppShellProps) {
               </svg>
             </div>
 
-            <div className="min-w-0">
+            <div className="shrink-0">
               <div className="flex items-center gap-1.5 sm:gap-2">
-                <p className="font-display font-black leading-none text-[#2A164D] text-lg sm:text-xl tracking-tight truncate">
+                <span className="font-display font-black leading-none text-[#2A164D] text-base sm:text-xl tracking-tight whitespace-nowrap">
                   {APP_NAME}
-                </p>
+                </span>
                 {userName && (
-                  <span className="hidden xs:inline-flex items-center gap-1 rounded-full bg-purple-50 border border-purple-200/80 px-2.5 py-0.5 text-[11px] font-bold text-[#7C5CFF] truncate max-w-[130px] sm:max-w-none shadow-2xs">
+                  <span className="hidden md:inline-flex items-center gap-1 rounded-full bg-purple-50 border border-purple-200/80 px-2.5 py-0.5 text-[11px] font-bold text-[#7C5CFF] truncate max-w-[130px] shadow-2xs">
                     <Sparkles className="h-3 w-3 text-[#FF5DA2]" /> {userName}
                   </span>
                 )}
               </div>
-              <p className="text-[11px] font-semibold text-[#555C82] truncate mt-0.5">
+              <p className="hidden sm:block text-[11px] font-semibold text-[#555C82] truncate mt-0.5">
                 {language === 'ta' ? 'அறிவார்ந்த படிப்பு • சிறந்த கற்றல்' : 'Study Smart • Learn Better'}
               </p>
             </div>
           </div>
 
-          {/* Right Header Controls: Mascot, Streak, Language, Logout */}
-          <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
-            {/* Friendly Mascot Indicator */}
+          {/* Right Header Controls: Streak, Language, Bell, Logout */}
+          <div className="flex items-center gap-1 sm:gap-2 shrink-0">
+            {/* Friendly Mascot Indicator (desktop only) */}
             <div className="hidden lg:flex items-center gap-1.5 px-3 py-1 rounded-full bg-purple-50 border border-purple-200 text-[#2A164D] text-xs font-bold shadow-2xs">
               <span className="text-base animate-bounce">🦉</span>
               <span>{language === 'ta' ? 'அறிவு தோழன்' : 'Arivu Buddy'}</span>
             </div>
 
-            {/* Streak Counter - Compact on mobile */}
-            <div className="flex items-center gap-1 px-2 sm:px-3 py-1 rounded-full bg-amber-50 border border-amber-300 text-amber-900 text-xs font-bold shadow-2xs shrink-0">
-              <Flame className="h-4 w-4 text-[#FF9F43] fill-[#FF9F43] animate-pulse shrink-0" />
-              <span className="hidden sm:inline">{language === 'ta' ? '3 நாள் தொடர்' : '3-Day Streak'}</span>
-              <span className="sm:hidden font-mono font-bold">3</span>
+            {/* Streak Counter - Compact flame badge */}
+            <div className="flex items-center gap-1 px-1.5 sm:px-2.5 py-1 rounded-full bg-amber-50 border border-amber-300 text-amber-900 text-xs font-bold shadow-2xs shrink-0" title={language === 'ta' ? '3 நாள் தொடர்' : '3-Day Streak'}>
+              <Flame className="h-3.5 w-3.5 text-[#FF9F43] fill-[#FF9F43] shrink-0" />
+              <span className="hidden sm:inline">{language === 'ta' ? '3 நாள்' : '3-Day'}</span>
+              <span className="sm:hidden font-mono font-bold text-xs">3</span>
             </div>
 
+            {/* Language Selector */}
             <LanguageSelect />
 
+            {/* Notifications Bell */}
             <button
               type="button"
-              className="rounded-xl p-1 sm:p-2 text-[#555C82] hover:text-[#1F2347] hover:bg-indigo-50/70 transition-colors shrink-0"
+              className="rounded-xl p-1 sm:p-1.5 text-[#555C82] hover:text-[#1F2347] hover:bg-indigo-50/70 transition-colors shrink-0 cursor-pointer"
               title="Notifications"
             >
               <Bell className="h-4 w-4 sm:h-5 sm:w-5" />
             </button>
 
+            {/* Logout Button */}
             <button
               onClick={handleCustomLogout}
-              className="flex items-center gap-1 rounded-xl bg-gradient-to-r from-rose-500 to-pink-500 p-1.5 sm:px-3.5 sm:py-2 text-xs font-bold text-white shadow-sm hover:from-rose-600 hover:to-pink-600 transition-all cursor-pointer shrink-0"
-              title="Logout"
+              className="flex items-center gap-1 rounded-xl bg-gradient-to-r from-rose-500 to-pink-500 p-1.5 sm:px-3 sm:py-1.5 text-xs font-bold text-white shadow-sm hover:from-rose-600 hover:to-pink-600 transition-all cursor-pointer shrink-0"
+              title={language === 'ta' ? 'வெளியேறு' : 'Logout'}
             >
               <LogOut className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
               <span className="hidden sm:inline">{language === 'ta' ? 'வெளியேறு' : 'Logout'}</span>

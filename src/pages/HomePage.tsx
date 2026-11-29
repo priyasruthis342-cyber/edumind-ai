@@ -672,39 +672,92 @@ const COURSE_CATEGORIES: CourseCategory[] = [
 
     return (
       <div className="space-y-6 sm:space-y-8 animate-fade-up">
-        {/* பிரகாசமான அட்ராக்டிவ் கலர்ஸ் மற்றும் புக்ஸ் இல்லஸ்ட்ரேஷன் கொண்ட பேனர் - மொபைல் & லேப்டாப் இருப்புக்கும் ஏற்றது */}
-        <section className="relative overflow-hidden rounded-2xl sm:rounded-3xl bg-gradient-to-br from-teal-600 via-indigo-700 to-purple-900 p-4 sm:p-10 text-white shadow-xl sm:shadow-2xl border border-white/20">
-          <div className="absolute -right-16 -top-16 h-80 w-80 rounded-full bg-pink-500/20 blur-3xl" aria-hidden />
-          <div className="absolute -left-16 -bottom-16 h-80 w-80 rounded-full bg-amber-400/20 blur-3xl" aria-hidden />
+        {/* Dr. A.P.J. Abdul Kalam Inspiration Card with Books & Direct Scan CTA */}
+        <section className="relative overflow-hidden rounded-2xl sm:rounded-3xl bg-gradient-to-br from-[#1A1635] via-[#241A45] to-[#16203D] p-4 sm:p-7 text-white shadow-xl border border-indigo-400/25">
+          {/* Subtle Book Stacks & Constellation Accents */}
+          <div className="absolute -right-12 -top-12 h-64 w-64 rounded-full bg-[#7C5CFF]/15 blur-3xl pointer-events-none" aria-hidden />
+          <div className="absolute -left-12 -bottom-12 h-64 w-64 rounded-full bg-[#FF9F43]/15 blur-3xl pointer-events-none" aria-hidden />
 
-          <div className="grid lg:grid-cols-2 gap-6 sm:gap-8 items-center relative z-10">
-            <div className="space-y-3 sm:space-y-4">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-white/20 px-3 py-1 text-[11px] sm:text-xs font-bold backdrop-blur-md text-amber-300 border border-white/30">
-                <Sparkles className="h-3.5 w-3.5" /> Smart AI Learning Quest
-              </span>
-              <h1 className="text-2xl font-extrabold tracking-tight sm:text-4xl lg:text-5xl leading-tight">
-                {t.heroTitle}
-              </h1>
-              <p className="text-xs sm:text-base text-teal-100 leading-relaxed line-clamp-3 sm:line-clamp-none">
-                {t.heroDesc}
+          {/* Book-themed background watermark SVG */}
+          <div className="absolute right-4 bottom-2 opacity-10 pointer-events-none hidden sm:block" aria-hidden>
+            <svg width="220" height="140" viewBox="0 0 200 120" fill="none" stroke="currentColor">
+              <path d="M20 100 Q60 85 100 100 Q140 85 180 100 L180 30 Q140 15 100 30 Q60 15 20 30 Z" strokeWidth="2" fill="white" fillOpacity="0.05" />
+              <line x1="100" y1="30" x2="100" y2="100" strokeWidth="2" strokeDasharray="3 3" />
+              <path d="M25 42 Q60 30 95 42" strokeWidth="1.2" />
+              <path d="M25 54 Q60 42 95 54" strokeWidth="1.2" />
+              <path d="M25 66 Q60 54 95 66" strokeWidth="1.2" />
+              <path d="M105 42 Q140 30 175 42" strokeWidth="1.2" />
+              <path d="M105 54 Q140 42 175 54" strokeWidth="1.2" />
+              <path d="M105 66 Q140 54 175 66" strokeWidth="1.2" />
+            </svg>
+          </div>
+
+          <div className="relative z-10 flex flex-col md:flex-row items-center gap-4 sm:gap-6">
+            {/* Dr. A.P.J. Abdul Kalam Portrait */}
+            <div className="flex flex-col items-center shrink-0">
+              <div className="relative">
+                <img
+                  src="/kalam.svg"
+                  alt="Dr. A.P.J. Abdul Kalam"
+                  className="h-16 w-16 sm:h-20 sm:w-20 rounded-full object-cover ring-2 ring-amber-400 shadow-lg shadow-amber-500/20 bg-slate-900"
+                  loading="eager"
+                  width="80"
+                  height="80"
+                />
+                <span className="absolute -bottom-1 -right-1 text-xs bg-amber-400 text-slate-950 font-black px-1.5 py-0.2 rounded-full shadow-xs">
+                  ★
+                </span>
+              </div>
+              <p className="text-[10px] text-amber-300 font-bold mt-1.5 text-center whitespace-nowrap">
+                {language === 'ta' ? 'டாக்டர் ஏ.பி.ஜே. கலாம்' : 'Dr. A.P.J. Kalam'}
               </p>
-              <div className="flex flex-wrap gap-2.5 pt-1 sm:pt-3">
+            </div>
+
+            {/* Inspiration Quote & Quick Scan CTA */}
+            <div className="flex-1 space-y-2.5 text-center md:text-left">
+              <div className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-2.5 py-0.5 text-[10px] sm:text-[11px] font-bold text-amber-300 border border-amber-400/30 backdrop-blur-xs">
+                <Sparkles className="h-3 w-3 text-amber-300" />
+                <span>{language === 'ta' ? 'இன்றைய உத்வேகம்' : 'Daily Study Inspiration'}</span>
+              </div>
+
+              <blockquote className="text-xs sm:text-sm font-medium text-slate-100 leading-relaxed italic max-w-2xl">
+                “{language === 'ta'
+                  ? 'கனவு என்பது நீங்கள் தூக்கத்தில் காண்பது அல்ல, உங்களை தூங்கவிடாமல் செய்வதே உண்மையான கனவு.'
+                  : language === 'te'
+                  ? 'కల అంటే నిద్రలో చూసేది కాదు, నిన్ను నిద్రపోనివ్వనిది.'
+                  : language === 'ml'
+                  ? 'സ്വപ്നം എന്നാൽ ഉറക്കത്തിൽ കാണുന്നതല്ല, നമ്മെ ഉറങ്ങാൻ അനുവദിക്കാത്തതാണ്.'
+                  : language === 'kn'
+                  ? 'ಕನಸು ಎಂದರೆ ನಿದ್ದೆಯಲ್ಲಿ ಕಾಣುವುದಲ್ಲ, ನಿಮ್ಮನ್ನು ನಿದ್ರಿಸಲು ಬಿಡದಿರುವುದು.'
+                  : language === 'hi'
+                  ? 'सपने वो नहीं जो हम सोते हुए देखते हैं, सपने वो हैं जो हमें सोने नहीं देते।'
+                  : 'Dream is not that which you see while sleeping, it is something that does not let you sleep.'}”
+              </blockquote>
+
+              <p className="text-[10px] sm:text-xs text-amber-300/90 font-semibold">
+                — {language === 'ta'
+                  ? 'பாரத ரத்னா டாக்டர் ஏ.பி.ஜே. அப்துல் கலாம் (11-வது குடியரசுத் தலைவர்)'
+                  : 'Bharat Ratna Dr. A.P.J. Abdul Kalam (11th President of India)'}
+              </p>
+
+              {/* Fast Direct Action Button: Scan Page */}
+              <div className="pt-1 flex flex-wrap items-center justify-center md:justify-start gap-2.5">
                 <button
                   type="button"
                   onClick={handleHeroScan}
-                  className="btn-primary bg-gradient-to-r from-amber-400 to-amber-500 text-ink font-bold hover:from-amber-500 hover:to-amber-600 shadow-lg border-0 flex items-center gap-2 cursor-pointer text-xs sm:text-sm py-2.5 px-4 sm:py-3 sm:px-5"
+                  className="bg-gradient-to-r from-amber-400 via-amber-300 to-amber-500 hover:from-amber-500 hover:to-amber-600 text-slate-950 font-black text-xs sm:text-sm py-2 px-4 rounded-xl shadow-md shadow-amber-500/20 flex items-center gap-2 cursor-pointer transition-all active:scale-95"
                 >
-                  {t.scanPage} <ArrowRight className="h-4 w-4" />
+                  <Camera className="h-4 w-4 text-slate-950" />
+                  <span>{t.scanPage}</span>
+                  <ArrowRight className="h-3.5 w-3.5 text-slate-950" />
                 </button>
-              </div>
-            </div>
 
-            <div className="hidden sm:flex justify-center lg:justify-end">
-              <div className="relative group">
-                <div className="absolute -inset-2 rounded-3xl bg-gradient-to-r from-amber-400 via-rose-400 to-teal-400 opacity-50 blur-lg group-hover:opacity-80 transition duration-500"></div>
-                <div className="relative rounded-3xl bg-slate-900/70 p-4 border border-white/30 backdrop-blur-md">
-                  <BookIllustration className="w-52 sm:w-72 animate-float" />
-                </div>
+                <a
+                  href="#courses"
+                  className="text-xs text-indigo-200 hover:text-white font-semibold underline py-1.5 px-2"
+                >
+                  {t.chooseCourse} ↓
+                </a>
               </div>
             </div>
           </div>
