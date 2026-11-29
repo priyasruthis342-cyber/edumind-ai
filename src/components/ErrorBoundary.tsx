@@ -39,6 +39,24 @@ export class ErrorBoundary extends Component<Props, State> {
     console.error('Error Stack:', error.stack);
     console.error('Component Stack:', errorInfo.componentStack);
 
+    // Send error report asynchronously to backend error telemetry endpoint
+    try {
+      const backendUrl = (import.meta as any).env?.VITE_BACKEND_URL || 'https://edumind-backend-ropy.onrender.com';
+      void fetch(`${backendUrl}/api/error-log`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          error: error.message,
+          stack: error.stack,
+          componentStack: errorInfo.componentStack,
+          url: window.location.href,
+          timestamp: new Date().toISOString(),
+          userAgent: typeof navigator !== 'undefined' ? navigator.userAgent : ''
+        }),
+        keepalive: true
+      }).catch(() => {});
+    } catch {}
+
     // Track crash frequency in sessionStorage to detect loops
     let crashCount = 1;
     try {
@@ -57,13 +75,17 @@ export class ErrorBoundary extends Component<Props, State> {
     });
   }
 
-  // Clear potentially corrupted persisted state and reload cleanly
+  // Clear runtime caches and service workers without wiping user profile or payment pass
   private handleReload = () => {
     try {
-      // Clear non-auth temporary keys
       sessionStorage.clear();
-      localStorage.removeItem('edumind_payment_pass_v3');
-      localStorage.removeItem('edumind_paid_today');
+      if ('caches' in window) {
+        caches.keys().then((names) => {
+          for (const name of names) {
+            caches.delete(name).catch(() => {});
+          }
+        }).catch(() => {});
+      }
     } catch {}
 
     // Reset hash if it was a deep or corrupted route
@@ -87,11 +109,24 @@ export class ErrorBoundary extends Component<Props, State> {
     }
   };
 
-  // 1-Click Complete Factory Reset: Clears all local state & starts totally fresh
+  // 1-Click Complete Factory Reset: Clears all local state with explicit confirmation
   private handleResetAllData = () => {
+    const confirmed = typeof window !== 'undefined'
+      ? window.confirm('Are you sure you want to reset all app data and start completely fresh? This will clear all cached notes and local progress.')
+      : true;
+
+    if (!confirmed) return;
+
     try {
       localStorage.clear();
       sessionStorage.clear();
+      if ('caches' in window) {
+        caches.keys().then((names) => {
+          for (const name of names) {
+            caches.delete(name).catch(() => {});
+          }
+        }).catch(() => {});
+      }
     } catch {}
 
     // Navigate to root origin without broken hashes

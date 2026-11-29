@@ -58,7 +58,7 @@ export function RenderMathText({ text, className = '' }: { text: any; className?
 
   return (
     <div className={`whitespace-pre-wrap leading-relaxed ${className}`}>
-      {parts.map((part, index) => {
+      {parts.map((part: string, index: number) => {
         if (!part) return null;
 
         // Block math $$...$$

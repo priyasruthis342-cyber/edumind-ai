@@ -263,7 +263,7 @@ export async function fetchGeminiChat(
  * Ultra-fast server-side Gemini Vision OCR for textbook pages, notes & camera scans.
  * Bypasses heavy mobile WASM downloads and extracts text in ~1-2 seconds.
  */
-export async function extractImageWithGemini(file: Blob | File): Promise<string> {
+export async function extractImageWithGemini(file: Blob | File, language?: string): Promise<string> {
   const base64 = await new Promise<string>((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => resolve(reader.result as string);
@@ -279,7 +279,7 @@ export async function extractImageWithGemini(file: Blob | File): Promise<string>
     const res = await fetch(`${BACKEND_URL}/api/gemini/extract-image-text`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ imageBase64: base64, mimeType }),
+      body: JSON.stringify({ imageBase64: base64, mimeType, language }),
       signal: controller.signal,
     });
     clearTimeout(timeoutId);

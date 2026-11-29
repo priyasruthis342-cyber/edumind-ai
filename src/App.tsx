@@ -1,4 +1,4 @@
-import { useState, useEffect, lazy, Suspense, type FormEvent } from 'react';
+import { useState, useEffect, Suspense, type FormEvent } from 'react';
 import { BookOpen, Loader2, Sparkles, Trophy, Zap } from 'lucide-react';
 import { AppProvider } from '@/context/AppContext';
 import { useApp } from '@/context/useApp';
@@ -6,20 +6,22 @@ import { useRoute } from '@/lib/router';
 import type { Route } from '@/lib/router';
 import { AppShell } from '@/components/AppShell';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
+import { CardErrorBoundary } from '@/components/CardErrorBoundary';
 import { ErrorNotice, Spinner } from '@/components/ui';
 import { LanguageSelect } from '@/components/LanguageSelect';
 import { BookIllustration } from '@/components/BookIllustration';
 import { PaywallGate } from '@/components/PaywallGate';
 import { saveUserToMongoDB } from '@/lib/authApi';
 import { performStorageCleanup, initSlowRequestLogging } from '@/lib/storageCleanup';
+import { lazyWithRetry } from '@/lib/lazyWithRetry';
 
-// Code-split routes / lazy-load pages for high mobile speed & minimal initial bundle
-const HomePage = lazy(() => import('@/pages/HomePage').then((m) => ({ default: m.HomePage })));
-const ProgressPage = lazy(() => import('@/pages/ProgressPage').then((m) => ({ default: m.ProgressPage })));
-const ScanPage = lazy(() => import('@/pages/ScanPage').then((m) => ({ default: m.ScanPage })));
-const StudyPage = lazy(() => import('@/pages/StudyPage').then((m) => ({ default: m.StudyPage })));
-const TheoryPage = lazy(() => import('@/pages/TheoryPage').then((m) => ({ default: m.TheoryPage })));
-const MathStudyPage = lazy(() => import('@/pages/MathStudyPage').then((m) => ({ default: m.MathStudyPage })));
+// Code-split routes / lazy-load pages with retry for high mobile speed & network resilience
+const HomePage = lazyWithRetry(() => import('@/pages/HomePage').then((m) => ({ default: m.HomePage })));
+const ProgressPage = lazyWithRetry(() => import('@/pages/ProgressPage').then((m) => ({ default: m.ProgressPage })));
+const ScanPage = lazyWithRetry(() => import('@/pages/ScanPage').then((m) => ({ default: m.ScanPage })));
+const StudyPage = lazyWithRetry(() => import('@/pages/StudyPage').then((m) => ({ default: m.StudyPage })));
+const TheoryPage = lazyWithRetry(() => import('@/pages/TheoryPage').then((m) => ({ default: m.TheoryPage })));
+const MathStudyPage = lazyWithRetry(() => import('@/pages/MathStudyPage').then((m) => ({ default: m.MathStudyPage })));
 
 // வெல்கம் / கிரியேட் அக்கவுண்ட் ஸ்கிரீன்
 function WelcomeAuthScreen({ onLoginSuccess }: { onLoginSuccess: () => void }) {
@@ -156,7 +158,7 @@ function WelcomeAuthScreen({ onLoginSuccess }: { onLoginSuccess: () => void }) {
   );
 }
 
-function renderRoute(route: Route) {
+function renderRoute(route: Route, isTamil = false) {
   const content = (() => {
     switch (route.name) {
       case 'scan':
@@ -195,21 +197,25 @@ function renderRoute(route: Route) {
   })();
 
   return (
-    <Suspense
-      fallback={
-        <div className="flex flex-col items-center justify-center min-h-[350px] p-8 space-y-3">
-          <Spinner />
-          <p className="text-xs font-bold text-stone-500 animate-pulse">Loading study page...</p>
-        </div>
-      }
-    >
-      {content}
-    </Suspense>
+    <CardErrorBoundary isTamil={isTamil}>
+      <Suspense
+        fallback={
+          <div className="flex flex-col items-center justify-center min-h-[350px] p-8 space-y-3">
+            <Spinner />
+            <p className="text-xs font-bold text-stone-500 animate-pulse">
+              {isTamil ? 'பக்கத்தை ஏற்றுகிறது...' : 'Loading study page...'}
+            </p>
+          </div>
+        }
+      >
+        {content}
+      </Suspense>
+    </CardErrorBoundary>
   );
 }
 
 function AppBody() {
-  const { sessionChecked, accessError, t } = useApp();
+  const { sessionChecked, accessError, t, language } = useApp();
   const route = useRoute();
 
   const [isLoggedIn, setIsLoggedIn] = useState(() => {
@@ -244,7 +250,7 @@ function AppBody() {
           <ErrorNotice message={accessError} />
         </div>
       )}
-      {renderRoute(route)}
+      {renderRoute(route, language === 'ta')}
     </AppShell>
   );
 }

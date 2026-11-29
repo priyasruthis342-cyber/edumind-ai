@@ -1,5 +1,5 @@
 import { useState, useMemo } from 'react';
-import { Search, ArrowRight, Sparkles, BookOpen, GraduationCap, Stethoscope, Briefcase, Award, Compass, X } from 'lucide-react';
+import { Search, ArrowRight, Sparkles, BookOpen, GraduationCap, Stethoscope, Briefcase, Award, Compass, X, Camera } from 'lucide-react';
 import { useApp } from '@/context/useApp';
 import { BookIllustration } from '@/components/BookIllustration';
 import { PaymentDialog } from '@/components/PaywallGate';

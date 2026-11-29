@@ -707,7 +707,7 @@ export function TheoryPage() {
           {processingAudio ? <Loader2 className="h-4 w-4 animate-spin inline mr-2" /> : <Volume2 className="h-4 w-4 inline mr-2" />}
           {processingAudio
             ? (audioLang === 'ta' ? 'பாடத்திட்டத்தை பகுப்பாய்வு செய்து பாடம் தயாரிக்கிறது...' : 'Analyzing Syllabus & Creating Story...')
-            : (audioLang === 'ta' ? 'குரல் பாடங்களை உருவாக்குக (தமிழ்)' : `Generate Audio Lessons (${audioLang === 'ta' ? 'Tamil' : 'English'})`)}
+            : (audioLang === 'ta' ? 'குரல் பாடங்களை உருவாக்குக (தமிழ்)' : 'Generate Audio Lessons (English)')}
         </button>
       </div>
 
@@ -782,12 +782,12 @@ export function TheoryPage() {
             <div className="card p-6 border-2 border-purple-200 bg-purple-50/40 space-y-4 shadow-sm">
               <div className="flex items-center justify-between">
                 <span className="rounded-full bg-purple-200 px-3 py-1 text-xs font-bold text-purple-900">
-                  📖 2. {language === 'ta' ? 'கதை வடிவிலான எளிய பாடம்' : 'Story Mode (Tamil Story & Spoken Audio)'}
+                  📖 2. {audioLang === 'ta' ? 'கதை வடிவிலான எளிய பாடம்' : 'Story Mode (Tamil Story & Spoken Audio)'}
                 </span>
                 <span className="text-xs text-purple-700 bg-purple-100/90 px-2.5 py-0.5 rounded-full font-bold">தமிழ்</span>
               </div>
               <h3 className="text-lg font-bold text-ink">
-                {cleanSpokenDisplay(storyData?.title) || (language === 'ta' ? 'சுருக்கமான தமிழ்க் கதைப் பாடம்' : 'Simple Tamil Story Lesson')}
+                {cleanSpokenDisplay(storyData?.title) || (audioLang === 'ta' ? 'சுருக்கமான தமிழ்க் கதைப் பாடம்' : 'Simple Tamil Story Lesson')}
               </h3>
               <p className="text-xs text-stone-600 line-clamp-3 leading-relaxed">
                 {cleanSpokenDisplay(storyData?.story) || 'பாடத்தின் அடிப்படைக் கருத்துக்களை மிக எளிதாக விளக்கும் உரையாடல் பாடம்.'}
