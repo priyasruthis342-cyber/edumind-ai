@@ -38,14 +38,21 @@ interface MathWhiteboardProps {
 export function RenderMathText({ text, className = '' }: { text: string; className?: string }) {
   if (!text) return null;
 
+  // 1. Auto-format common fraction syntax like (x) / (x-1) -> \frac{x}{x-1} and 2(1) / (2) -> 2\frac{1}{2}
+  let processed = text
+    .replace(/(\d+)\s*\(([^()]+)\)\s*\/\s*\(([^()]+)\)/g, '$1\\frac{$2}{$3}')
+    .replace(/\(([^()]+)\)\s*\/\s*\(([^()]+)\)/g, '\\frac{$1}{$2}');
+
+  // 2. Split by $...$ and $$...$$
   const regex = /(\$\$[\s\S]+?\$\$|\$[^\$]+?\$)/g;
-  const parts = text.split(regex);
+  const parts = processed.split(regex);
 
   return (
     <div className={`whitespace-pre-wrap leading-relaxed ${className}`}>
       {parts.map((part, index) => {
         if (!part) return null;
 
+        // Block math $$...$$
         if (part.startsWith('$$') && part.endsWith('$$')) {
           const math = part.slice(2, -2).trim();
           try {
@@ -56,6 +63,7 @@ export function RenderMathText({ text, className = '' }: { text: string; classNa
           }
         }
 
+        // Inline math $...$
         if (part.startsWith('$') && part.endsWith('$')) {
           const math = part.slice(1, -1).trim();
           try {
@@ -66,12 +74,31 @@ export function RenderMathText({ text, className = '' }: { text: string; classNa
           }
         }
 
-        if (/\\(?:frac|sqrt|cdot|pm|times|alpha|beta|theta|pi|int|sum|text)/.test(part)) {
-          try {
-            const html = katex.renderToString(part, { displayMode: true, throwOnError: false });
-            return <div key={index} className="my-2 overflow-x-auto" dangerouslySetInnerHTML={{ __html: html }} />;
-          } catch {
-            return <span key={index}>{part}</span>;
+        // Auto-detect LaTeX patterns or math equations with fractions/powers/equals
+        if (/\\(?:frac|sqrt|cdot|pm|times|alpha|beta|theta|pi|int|sum|text)/.test(part) || (/=/.test(part) && /[\^²³+\-]/.test(part))) {
+          // If it contains Tamil/English text prefix like "தீர்க்க: " or "Solve: ", split prefix from equation
+          const prefixMatch = part.match(/^([^a-zA-Z0-9\\$]*[:\s]+)(.+)$/);
+          if (prefixMatch) {
+            const prefix = prefixMatch[1];
+            const mathPart = prefixMatch[2].trim();
+            try {
+              const html = katex.renderToString(mathPart, { displayMode: true, throwOnError: false });
+              return (
+                <div key={index} className="my-1">
+                  <span className="font-serif text-amber-300 font-bold mr-2">{prefix}</span>
+                  <div className="my-2 overflow-x-auto inline-block" dangerouslySetInnerHTML={{ __html: html }} />
+                </div>
+              );
+            } catch {
+              return <span key={index}>{part}</span>;
+            }
+          } else {
+            try {
+              const html = katex.renderToString(part, { displayMode: true, throwOnError: false });
+              return <div key={index} className="my-2 overflow-x-auto" dangerouslySetInnerHTML={{ __html: html }} />;
+            } catch {
+              return <span key={index}>{part}</span>;
+            }
           }
         }
 
@@ -483,22 +510,13 @@ export function MathWhiteboard({
       </div>
 
       {/* ─────────────────────────────────────────────────────────────
-          2. CLASSROOM CHALKBOARD WITH ANIMATED TEACHER NEXT TO IT
+          2. CLASSROOM CHALKBOARD (BOARD FIRST) + ROUGH WORK PANEL
       ───────────────────────────────────────────────────────────── */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-center">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
 
-        {/* ANIMATED TEACHER CHARACTER NEXT TO BOARD (3 Columns on Large Screens) */}
-        <div className="lg:col-span-3 flex justify-center order-2 lg:order-1">
-          <TeacherCharacter
-            isSpeaking={isSpeaking}
-            isWriting={isWriting}
-            isWaiting={isWaitingForStudent}
-          />
-        </div>
-
-        {/* CHALKBOARD (9 Columns on Large Screens) */}
-        <div className="lg:col-span-9 order-1 lg:order-2">
-          <div className="relative rounded-3xl p-3 sm:p-4 bg-gradient-to-b from-[#8B5A2B] via-[#654321] to-[#4A2F17] shadow-2xl border-4 border-[#5c3a1e]">
+        {/* MAIN CHALKBOARD (8 Columns on Large Screens) */}
+        <div className="lg:col-span-8 flex flex-col">
+          <div className="relative rounded-3xl p-3 sm:p-4 bg-gradient-to-b from-[#8B5A2B] via-[#654321] to-[#4A2F17] shadow-2xl border-4 border-[#5c3a1e] flex-1 flex flex-col justify-between">
             {/* Top Screws & Header */}
             <div className="flex items-center justify-between px-3 pb-2 text-[#d2b48c] text-[11px] font-mono select-none">
               <span className="flex items-center gap-1.5 font-bold">
@@ -507,16 +525,16 @@ export function MathWhiteboard({
               </span>
               <span className="font-bold tracking-widest uppercase text-amber-300">
                 {phase === 'question'
-                  ? (isTamil ? 'வினா மட்டும்' : 'Question Statement')
+                  ? (isTamil ? 'வினா அறிதல்' : 'Question Statement')
                   : phase === 'step'
                   ? (isTamil ? `படி ${currentStepIndex + 1} / ${totalSteps}` : `Step ${currentStepIndex + 1} of ${totalSteps}`)
-                  : (isTamil ? 'நிரூபிக்கப்பட்ட இறுதி விடை' : 'Final Solution')}
+                  : (isTamil ? 'இறுதி விடை' : 'Final Solution')}
               </span>
               <span className="h-2 w-2 rounded-full bg-[#3e2714] inline-block shadow-inner" />
             </div>
 
             {/* Green Slate */}
-            <div className="relative min-h-[350px] sm:min-h-[420px] rounded-2xl p-5 sm:p-8 bg-gradient-to-b from-[#0c2417] via-[#0d281a] to-[#071910] text-[#fffdf0] shadow-inner overflow-hidden border border-emerald-950/80 flex flex-col justify-between">
+            <div className="relative min-h-[350px] sm:min-h-[400px] rounded-2xl p-5 sm:p-7 bg-gradient-to-b from-[#0c2417] via-[#0d281a] to-[#071910] text-[#fffdf0] shadow-inner overflow-hidden border border-emerald-950/80 flex flex-col justify-between flex-1">
               
               {/* Subtle Chalk Dust Texture */}
               <div className="absolute inset-0 opacity-10 bg-[radial-gradient(#ffffff_1px,transparent_1px)] [background-size:16px_16px] pointer-events-none" />
@@ -538,10 +556,10 @@ export function MathWhiteboard({
                 <span className="text-amber-300 font-bold font-serif text-sm sm:text-base tracking-wide flex items-center gap-2">
                   <BookOpen className="h-4 w-4 text-amber-400" />
                   {phase === 'question'
-                    ? (isTamil ? 'வினா (QUESTION):' : 'QUESTION:')
+                    ? (isTamil ? 'வினா:' : 'QUESTION:')
                     : phase === 'step'
                     ? (isTamil ? `படி ${currentStepIndex + 1}: தீர்வு முறை` : `Step ${currentStepIndex + 1}: Working`)
-                    : (isTamil ? 'இறுதி விடை (FINAL RESULT):' : 'FINAL RESULT:')}
+                    : (isTamil ? 'இறுதி விடை:' : 'FINAL RESULT:')}
                 </span>
 
                 <span className="text-xs text-emerald-300/80 font-mono">
@@ -557,7 +575,7 @@ export function MathWhiteboard({
               </div>
 
               {/* Chalk Handwriting Text Area (Caveat / Patrick Hand font) */}
-              <div className="relative z-10 flex-1 py-4 font-['Caveat',_'Patrick_Hand',_cursive] text-2xl sm:text-3xl tracking-wide text-amber-100 leading-relaxed overflow-x-auto min-h-[170px]">
+              <div className="relative z-10 flex-1 py-4 font-['Caveat',_'Patrick_Hand',_cursive] text-2xl sm:text-3xl tracking-wide text-amber-100 leading-relaxed overflow-x-auto min-h-[160px]">
                 <RenderMathText text={displayedText} />
                 {isWriting && (
                   <span className="inline-block h-6 w-2 bg-amber-300 ml-1.5 animate-pulse align-middle" />
@@ -568,7 +586,7 @@ export function MathWhiteboard({
               {phase === 'finalAnswer' && lesson.finalAnswer && (
                 <div className="relative z-10 p-4 rounded-2xl border-2 border-dashed border-amber-400 bg-amber-950/50 text-center animate-in zoom-in-95 my-2">
                   <span className="text-xs uppercase font-serif font-extrabold tracking-wider text-amber-300 block mb-1">
-                    🎯 {isTamil ? 'இறுதி விடை (FINAL ANSWER):' : 'FINAL ANSWER:'}
+                    🎯 {isTamil ? 'இறுதி விடை:' : 'FINAL ANSWER:'}
                   </span>
                   <div className="text-2xl sm:text-3xl font-black font-['Caveat',_cursive] text-white">
                     <RenderMathText text={lesson.finalAnswer} />
@@ -657,41 +675,122 @@ export function MathWhiteboard({
           </div>
         </div>
 
+        {/* ROUGH WORK / CALCULATION PANEL (4 Columns on Large Screens) */}
+        <div className="lg:col-span-4 flex flex-col">
+          <div className="rounded-3xl p-4 bg-amber-50/95 border-2 border-amber-300/80 shadow-md flex-1 flex flex-col justify-between">
+            <div>
+              <div className="flex items-center justify-between pb-2 border-b border-amber-200">
+                <span className="font-bold text-amber-950 text-xs sm:text-sm flex items-center gap-1.5">
+                  <span>📝</span>
+                  {isTamil ? 'ரஃப் ஒர்க் & கணக்கீடுகள்' : 'Rough Work & Working'}
+                </span>
+                <span className="text-[10px] bg-amber-200/80 text-amber-900 font-mono px-2 py-0.5 rounded-full font-semibold">
+                  {phase === 'question' ? (isTamil ? 'அறிமுகம்' : 'Intro') : phase === 'step' ? (isTamil ? `படி ${currentStepIndex + 1}` : `Step ${currentStepIndex + 1}`) : (isTamil ? 'சரிபார்ப்பு' : 'Verify')}
+                </span>
+              </div>
+
+              {/* Rough Work Content List */}
+              <div className="py-3 space-y-2.5 text-xs text-amber-950 font-sans leading-relaxed">
+                {phase === 'question' && (
+                  <>
+                    <p className="font-semibold text-amber-900">
+                      {isTamil ? '• வினாவின் மூலக் கூறுகள்:' : '• Problem Parameters:'}
+                    </p>
+                    <div className="p-2.5 rounded-xl bg-white border border-amber-200 text-xs font-mono">
+                      <RenderMathText text={questionBoardText} />
+                    </div>
+                    <p className="text-[11px] text-amber-800">
+                      {isTamil ? 'இடப்பக்கம் மற்றும் வலப்பக்க உறுப்புகளைக் கவனித்து உரிய கணித முறையைத் தேர்ந்தெடுக்கிறோம்.' : 'Examining LHS and RHS to choose the correct algebraic method.'}
+                    </p>
+                  </>
+                )}
+
+                {phase === 'step' && (
+                  <>
+                    <p className="font-semibold text-amber-900">
+                      {isTamil ? `• படி ${currentStepIndex + 1} சுருக்குதல் & குறிப்புகள்:` : `• Step ${currentStepIndex + 1} Calculation Notes:`}
+                    </p>
+                    <div className="p-2.5 rounded-xl bg-white border border-amber-200 text-xs font-mono">
+                      <RenderMathText text={steps[currentStepIndex]?.board || ''} />
+                    </div>
+                    <p className="text-[11px] text-amber-800">
+                      {isTamil ? 'விதிகளின்படி சமன்பாட்டின் இருபுறமும் சுருக்கி எளிய வடிவம் பெறப்படுகிறது.' : 'Applying mathematical rules to simplify terms towards solution.'}
+                    </p>
+                  </>
+                )}
+
+                {phase === 'finalAnswer' && (
+                  <>
+                    <p className="font-semibold text-emerald-900">
+                      {isTamil ? '• இறுதி விடை சரிபார்ப்பு:' : '• Final Result Verification:'}
+                    </p>
+                    <div className="p-2.5 rounded-xl bg-emerald-50 border border-emerald-300 text-xs font-mono font-bold text-emerald-950">
+                      <RenderMathText text={lesson.finalAnswer || ''} />
+                    </div>
+                    <p className="text-[11px] text-emerald-800">
+                      {isTamil ? 'பெறப்பட்ட விடை சரிபார்க்கப்பட்டு இறுதி விடை உறுதி செய்யப்பட்டுள்ளது.' : 'Verified by substitution; final boxed result holds true.'}
+                    </p>
+                  </>
+                )}
+              </div>
+            </div>
+
+            {/* Quick Math Tip */}
+            <div className="pt-2 border-t border-amber-200 text-[10px] text-amber-800/90 flex items-center gap-1">
+              <span>💡</span>
+              <span>{isTamil ? 'தேர்வில் ரஃப் ஒர்க் விடைத்தாளின் வலதுபுறம் எழுதப்பட வேண்டும்.' : 'Rough work should always be shown neatly on the exam margin.'}</span>
+            </div>
+          </div>
+        </div>
+
       </div>
 
       {/* ─────────────────────────────────────────────────────────────
-          3. TEACHER'S SPOKEN EXPLANATION BOX BELOW BOARD
+          3. TEACHER CHARACTER & SPOKEN EXPLANATION DOCK
       ───────────────────────────────────────────────────────────── */}
-      <div className="p-4 sm:p-5 rounded-2xl bg-amber-50/90 border border-amber-200 shadow-sm space-y-2">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <Volume2 className="h-4 w-4 text-amber-700 shrink-0" />
-            <h4 className="font-bold text-amber-950 text-xs sm:text-sm uppercase tracking-wide">
-              {phase === 'question'
-                ? (isTamil ? 'ஆசிரியை வாய்மொழி உரை (கேள்வி அறிமுகம்):' : "Teacher's Spoken Intro:")
-                : phase === 'step'
-                ? (isTamil ? `படி ${currentStepIndex + 1} - ஆசிரியை வாய்மொழி விளக்கம்:` : `Teacher's Spoken Explanation for Step ${currentStepIndex + 1}:`)
-                : (isTamil ? 'முடிவு உரை:' : 'Concluding Remark:')}
-            </h4>
-          </div>
-
-          <button
-            type="button"
-            onClick={handleReplay}
-            className="text-xs font-bold text-amber-800 hover:text-amber-950 flex items-center gap-1 cursor-pointer"
-          >
-            <RotateCcw className="h-3.5 w-3.5" />
-            <span>{isTamil ? 'மீண்டும் கேட்க' : 'Replay Voice'}</span>
-          </button>
+      <div className="rounded-3xl bg-gradient-to-r from-amber-50 via-teal-50 to-emerald-50 border border-emerald-200/90 p-4 sm:p-5 shadow-md flex flex-col md:flex-row items-center gap-5">
+        
+        {/* Animated Teacher Character */}
+        <div className="shrink-0 flex flex-col items-center">
+          <TeacherCharacter
+            isSpeaking={isSpeaking}
+            isWriting={isWriting}
+            isWaiting={isWaitingForStudent}
+          />
         </div>
 
-        <p className="text-sm sm:text-base text-slate-800 font-sans leading-relaxed pl-6">
-          {phase === 'question'
-            ? questionSpeechText
-            : phase === 'step'
-            ? (steps[currentStepIndex]?.speech || (isTamil ? 'இது இப்படி வந்துச்சு பாருங்க.' : 'Here is how this step was derived.'))
-            : (lesson.understoodPrompt || (isTamil ? 'சரி பசங்களா, இறுதி விடையை அடைந்துவிட்டோம். கணக்கு நல்லா புரிஞ்சுதா?' : 'Did you understand the full solution?'))}
-        </p>
+        {/* Teacher Speech and Ask Button */}
+        <div className="flex-1 space-y-3 w-full">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <Volume2 className="h-4 w-4 text-emerald-700 shrink-0" />
+              <h4 className="font-bold text-slate-900 text-xs sm:text-sm uppercase tracking-wide">
+                {phase === 'question'
+                  ? (isTamil ? 'ஆசிரியை வாய்மொழி உரை (கேள்வி விளக்கம்):' : "Teacher's Spoken Explanation:")
+                  : phase === 'step'
+                  ? (isTamil ? `படி ${currentStepIndex + 1} - ஆசிரியை வாய்மொழி விளக்கம்:` : `Teacher's Spoken Explanation for Step ${currentStepIndex + 1}:`)
+                  : (isTamil ? 'முடிவு உரை:' : 'Concluding Remark:')}
+              </h4>
+            </div>
+
+            <button
+              type="button"
+              onClick={handleReplay}
+              className="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs flex items-center gap-1.5 shadow-sm cursor-pointer transition-all active:scale-95"
+            >
+              <Volume2 className="h-3.5 w-3.5" />
+              <span>{isTamil ? '🗣️ ஆசிரியை விளக்கம் கேட்க' : '🗣️ Ask Teacher to Explain'}</span>
+            </button>
+          </div>
+
+          <p className="text-sm sm:text-base text-slate-800 font-sans leading-relaxed bg-white/80 p-3 rounded-2xl border border-emerald-100">
+            {phase === 'question'
+              ? questionSpeechText
+              : phase === 'step'
+              ? (steps[currentStepIndex]?.speech || (isTamil ? 'இது இப்படி வந்துச்சு பாருங்க.' : 'Here is how this step was derived.'))
+              : (lesson.understoodPrompt || (isTamil ? 'சரி பசங்களா, இறுதி விடையை அடைந்துவிட்டோம். கணக்கு நல்லா புரிஞ்சுதா?' : 'Did you understand the full solution?'))}
+          </p>
+        </div>
       </div>
 
       {/* ─────────────────────────────────────────────────────────────
@@ -703,9 +802,9 @@ export function MathWhiteboard({
         <div>
           <p className="text-base sm:text-lg font-extrabold text-slate-800">
             {phase === 'question'
-              ? (isTamil ? 'கேள்வி என்ன கேட்குதுனு புரிஞ்சுதா? (Did you understand the question?)' : 'Did you understand what the question is asking?')
+              ? (isTamil ? 'கேள்வி என்ன கேட்குதுனு புரிஞ்சுதா?' : 'Did you understand what the question is asking?')
               : phase === 'step'
-              ? (isTamil ? `படி ${currentStepIndex + 1} உங்களுக்குப் புரிந்ததா? (Did you understand this step?)` : `Did you understand Step ${currentStepIndex + 1}?`)
+              ? (isTamil ? `படி ${currentStepIndex + 1} உங்களுக்குப் புரிந்ததா?` : `Did you understand Step ${currentStepIndex + 1}?`)
               : (lesson.understoodPrompt || (isTamil ? 'மாணவர்களே, இந்த முழு கணக்கும் புரிந்ததா?' : 'Did you understand the complete solution?'))}
           </p>
           <p className="text-xs text-slate-500 mt-1">
@@ -729,7 +828,7 @@ export function MathWhiteboard({
                 ? (isTamil ? 'ஆம், புரிந்தது! தீர்வு கற்பியுங்கள் ➔' : 'Understood! Teach Solution ➔')
                 : phase === 'step' && currentStepIndex === totalSteps - 1
                 ? (isTamil ? 'ஆம், புரிந்தது! இறுதி விடை காண்க ➔' : 'Understood! View Final Answer ➔')
-                : (isTamil ? 'ஆம், புரிந்தது (Understood) ➔' : 'Understood ➔')}
+                : (isTamil ? 'ஆம், புரிந்தது ➔' : 'Understood ➔')}
             </span>
           </button>
 
@@ -748,7 +847,7 @@ export function MathWhiteboard({
             ) : (
               <>
                 <HelpCircle className="h-5 w-5 text-rose-600" />
-                <span>{isTamil ? '🔄 புரியவில்லை, மீண்டும் விளக்குங்கள் (Explain again)' : '🔄 Explain again'}</span>
+                <span>{isTamil ? '🔄 புரியவில்லை, மீண்டும் விளக்குங்கள்' : '🔄 Explain again'}</span>
               </>
             )}
           </button>

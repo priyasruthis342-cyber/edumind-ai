@@ -1,7 +1,8 @@
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect, useMemo } from 'react';
 import {
   Sparkles, Camera, FileUp, ImagePlus, Loader2, Play, Pause,
-  Download, Music, BookOpen, Volume2, Globe, FileCheck, AlertCircle
+  Download, Music, BookOpen, Volume2, Globe, FileCheck, AlertCircle,
+  RotateCcw, RotateCw
 } from 'lucide-react';
 import { extractTextFromFile } from '@/lib/extractText';
 import { normalizeText } from '@/lib/textAnalysis';
@@ -56,6 +57,54 @@ export function TheoryPage() {
 
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const activeModeRef = useRef<'story' | 'tutor' | null>(null);
+
+  // Speed, progress & live sentence highlighting
+  const [playbackSpeed, setPlaybackSpeed] = useState<number>(1);
+  const [currentTime, setCurrentTime] = useState<number>(0);
+  const [duration, setDuration] = useState<number>(0);
+  const [activeSentenceIdx, setActiveSentenceIdx] = useState<number>(-1);
+
+
+
+  // Helper to ensure clean spoken text and strip accidental raw JSON syntax
+  const cleanSpokenDisplay = (raw?: string): string => {
+    if (!raw) return '';
+    let str = raw.trim();
+    if (str.startsWith('{') && (str.includes('"simple_explanation"') || str.includes('"story"'))) {
+      try {
+        const parsed = JSON.parse(str);
+        return parsed.simple_explanation || parsed.story || parsed.title || str;
+      } catch {
+        const m = str.match(/"(?:simple_explanation|story)":\s*"([^"]+)"/);
+        if (m) return m[1].replace(/\\n/g, '\n');
+      }
+    }
+    return str;
+  };
+
+  const activeContentToDisplay = cleanSpokenDisplay(storyData?.story) || storyData?.simple_explanation || text.trim();
+  const transcriptSentences = useMemo(() => {
+    if (!activeContentToDisplay) return [];
+    return activeContentToDisplay
+      .split(/(?<=[.!?।\n])\s+/)
+      .map((s) => s.trim())
+      .filter((s) => s.length > 0);
+  }, [activeContentToDisplay]);
+
+  const handleSkip = (delta: number) => {
+    if (audioRef.current) {
+      const newTime = Math.max(0, Math.min(audioRef.current.duration || 0, audioRef.current.currentTime + delta));
+      audioRef.current.currentTime = newTime;
+      setCurrentTime(newTime);
+    }
+  };
+
+  const handleSpeedChange = (speed: number) => {
+    setPlaybackSpeed(speed);
+    if (audioRef.current) {
+      audioRef.current.playbackRate = speed;
+    }
+  };
 
   // Helper to reset audio playback elements & cached URLs
   const resetAudioPlayback = () => {
@@ -222,21 +271,7 @@ export function TheoryPage() {
     }
   };
 
-  // Helper to ensure clean spoken text and strip accidental raw JSON syntax
-  const cleanSpokenDisplay = (raw?: string): string => {
-    if (!raw) return '';
-    let str = raw.trim();
-    if (str.startsWith('{') && (str.includes('"simple_explanation"') || str.includes('"story"'))) {
-      try {
-        const parsed = JSON.parse(str);
-        return parsed.simple_explanation || parsed.story || parsed.title || str;
-      } catch {
-        const m = str.match(/"(?:simple_explanation|story)":\s*"([^"]+)"/);
-        if (m) return m[1].replace(/\\n/g, '\n');
-      }
-    }
-    return str;
-  };
+
 
   // Helper to clean messy OCR artifacts (||, |, ~N, broken chars) from extracted syllabus text
   const cleanSyllabusForSpeech = (raw: string): string => {
@@ -417,10 +452,22 @@ export function TheoryPage() {
       const audio = new Audio(url);
       audioRef.current = audio;
       activeModeRef.current = mode;
+      audio.playbackRate = playbackSpeed;
+
+      audio.ontimeupdate = () => {
+        setCurrentTime(audio.currentTime);
+        setDuration(audio.duration || 0);
+        if (audio.duration > 0 && transcriptSentences.length > 0) {
+          const fraction = audio.currentTime / audio.duration;
+          const sIdx = Math.min(transcriptSentences.length - 1, Math.floor(fraction * transcriptSentences.length));
+          setActiveSentenceIdx(sIdx);
+        }
+      };
 
       audio.onended = () => {
         if (isStory) setPlayingStory(false);
         else setPlayingSpeech(false);
+        setActiveSentenceIdx(-1);
       };
 
       audio.onerror = () => {
@@ -777,6 +824,101 @@ export function TheoryPage() {
               </div>
             </div>
           </div>
+
+          {/* 3. Interactive Spoken Transcript with Real-time Sentence Highlighting & Audio Controls */}
+          {transcriptSentences.length > 0 && (
+            <div className="card p-6 border-2 border-indigo-200 bg-white space-y-4 shadow-sm animate-fade-up">
+              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-3 border-b border-stone-200">
+                <div>
+                  <h3 className="text-base font-bold text-ink flex items-center gap-2">
+                    <Volume2 className="h-5 w-5 text-indigo-600" />
+                    {audioLang === 'ta' ? '3. நேரடி குரல் வாசிப்பு உரை (Live Transcript)' : '3. Real-Time Spoken Audio Transcript'}
+                  </h3>
+                  <p className="text-xs text-stone-500 mt-0.5">
+                    {audioLang === 'ta'
+                      ? 'குரல் ஒலிக்கும்போது பேசப்படும் வாக்கியம் தானாகவே மஞ்சள் நிறத்தில் ஹைலைட் செய்யப்படும்.'
+                      : 'Sentences are highlighted in real-time as the audio plays. Click any sentence to jump.'}
+                  </p>
+                </div>
+
+                {/* Audio Skip & Speed Controls */}
+                <div className="flex items-center gap-2 flex-wrap">
+                  <div className="flex items-center gap-1">
+                    <button
+                      type="button"
+                      onClick={() => handleSkip(-10)}
+                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-stone-100 hover:bg-stone-200 text-stone-800 text-xs font-bold transition-colors cursor-pointer shadow-2xs"
+                      title={audioLang === 'ta' ? '10 வினாடிகள் பின்னோக்கி' : 'Skip 10s Backward'}
+                    >
+                      <RotateCcw className="h-3.5 w-3.5" />
+                      -10s
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleSkip(10)}
+                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-stone-100 hover:bg-stone-200 text-stone-800 text-xs font-bold transition-colors cursor-pointer shadow-2xs"
+                      title={audioLang === 'ta' ? '10 வினாடிகள் முன்னோக்கி' : 'Skip 10s Forward'}
+                    >
+                      <RotateCw className="h-3.5 w-3.5" />
+                      +10s
+                    </button>
+                  </div>
+
+                  <div className="flex items-center gap-0.5 bg-stone-100 p-0.5 rounded-lg border border-stone-200">
+                    {[1, 1.25, 1.5].map((speed) => (
+                      <button
+                        key={speed}
+                        type="button"
+                        onClick={() => handleSpeedChange(speed)}
+                        className={`px-2 py-1 rounded text-xs font-bold transition-all cursor-pointer ${
+                          playbackSpeed === speed
+                            ? 'bg-indigo-600 text-white shadow-2xs'
+                            : 'text-stone-600 hover:text-stone-900'
+                        }`}
+                      >
+                        {speed}x
+                      </button>
+                    ))}
+                  </div>
+
+                  {duration > 0 && (
+                    <div className="font-mono text-xs font-semibold text-stone-600 bg-stone-100 px-2.5 py-1 rounded-lg">
+                      {Math.floor(currentTime / 60)}:{String(Math.floor(currentTime % 60)).padStart(2, '0')} / {Math.floor(duration / 60)}:{String(Math.floor(duration % 60)).padStart(2, '0')}
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {/* Interactive Paragraph with Real-Time Highlighting */}
+              <div className="p-4 sm:p-5 rounded-2xl bg-amber-50/40 border border-amber-200/60 max-h-96 overflow-y-auto leading-relaxed text-sm sm:text-base text-stone-800 space-y-2">
+                <p>
+                  {transcriptSentences.map((sent, idx) => {
+                    const isActive = activeSentenceIdx === idx;
+                    return (
+                      <span
+                        key={idx}
+                        onClick={() => {
+                          if (audioRef.current && duration > 0) {
+                            const target = (idx / transcriptSentences.length) * duration;
+                            audioRef.current.currentTime = target;
+                            setCurrentTime(target);
+                            setActiveSentenceIdx(idx);
+                          }
+                        }}
+                        className={`inline transition-all duration-150 mr-1.5 rounded px-1.5 py-0.5 ${
+                          isActive
+                            ? 'bg-amber-300 text-amber-950 font-bold shadow-xs ring-2 ring-amber-400'
+                            : 'hover:bg-amber-100 cursor-pointer'
+                        }`}
+                      >
+                        {sent}{' '}
+                      </span>
+                    );
+                  })}
+                </p>
+              </div>
+            </div>
+          )}
         </div>
       )}
     </div>

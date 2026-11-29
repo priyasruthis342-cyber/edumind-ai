@@ -4,7 +4,8 @@ import {
   BookOpen, Award, Eye, EyeOff, Loader2, AlertTriangle,
   Layers, FileText, Check, Globe, Volume2,
   Send, Bot, User, Copy, Code, Mic, Square,
-  Terminal, Calculator, HelpCircle, Camera, ImagePlus, Paperclip, X
+  Terminal, Calculator, HelpCircle, Camera, ImagePlus, Paperclip, X,
+  Printer
 } from 'lucide-react';
 import { MermaidDiagram } from '@/components/study/MermaidDiagram';
 import { cleanMathFormatting } from '@/lib/mathFormatter';
@@ -327,11 +328,121 @@ function renderFormattedChatMessage(text: string) {
 function render8MarkAnswer(
   ans: string | Question8MarkAnswer | any,
   language: LanguageCode | string = 'en',
-  onCopy?: (code: string) => void
+  onCopy?: (code: string) => void,
+  noteStyle: 'notebook' | 'printed' = 'notebook'
 ) {
   if (!ans) return null;
 
-  // Case 1: Structured Object from Gemini backend
+  // Ruled Notebook View (Handwritten Paper Style with Margin & Highlighters)
+  if (noteStyle === 'notebook') {
+    const isTa = language === 'ta';
+    const isObj = typeof ans === 'object' && ans !== null;
+
+    return (
+      <div
+        className={`relative rounded-2xl p-5 sm:p-7 shadow-sm border border-amber-200/80 overflow-hidden bg-[#fffdf8] ${
+          isTa ? "font-['Kavivanar',_cursive]" : "font-['Caveat',_cursive]"
+        }`}
+        style={{
+          backgroundImage: 'repeating-linear-gradient(to bottom, transparent 0px, transparent 29px, #e8e2d5 30px)',
+          backgroundSize: '100% 30px',
+          lineHeight: '30px',
+        }}
+      >
+        {/* Red left margin line */}
+        <div className="absolute top-0 bottom-0 left-5 sm:left-7 w-[2px] bg-red-400 opacity-70" />
+
+        <div className="pl-4 sm:pl-6 space-y-4 text-stone-900 text-sm sm:text-base">
+          {isObj ? (
+            <>
+              {ans.definition && (
+                <div>
+                  <h5 className="font-bold text-amber-950 text-base sm:text-lg underline decoration-amber-400 decoration-2 underline-offset-4">
+                    1. {isTa ? 'வரையறை & அடிப்படைக் கருத்து' : 'Definition & Core Concept'}:
+                  </h5>
+                  <p className="font-medium whitespace-pre-line leading-[30px] pt-1">
+                    <span className="bg-yellow-200/90 text-stone-900 px-1 py-0.5 rounded shadow-2xs font-semibold">
+                      {ans.definition.replace(/\\n/g, '\n')}
+                    </span>
+                  </p>
+                </div>
+              )}
+
+              {ans.architecture_structure && (
+                <div>
+                  <h5 className="font-bold text-indigo-950 text-base sm:text-lg underline decoration-indigo-400 decoration-2 underline-offset-4">
+                    2. {isTa ? 'கட்டமைப்பு விவரம்' : 'Architecture & Structure'}:
+                  </h5>
+                  <p className="font-medium whitespace-pre-line leading-[30px] pt-1">
+                    {ans.architecture_structure.replace(/\\n/g, '\n')}
+                  </p>
+                </div>
+              )}
+
+              {ans.operations && (
+                <div>
+                  <h5 className="font-bold text-purple-950 text-base sm:text-lg underline decoration-purple-400 decoration-2 underline-offset-4">
+                    3. {isTa ? 'செயல்முறைகள் & சூத்திரங்கள்' : 'Core Operations & Formulas'}:
+                  </h5>
+                  <div className="my-2 p-3 rounded-xl border-2 border-blue-400 bg-blue-50/80 text-blue-900 font-bold shadow-xs leading-[26px]">
+                    {ans.operations.replace(/\\n/g, '\n')}
+                  </div>
+                </div>
+              )}
+
+              {ans.program_code && ans.program_code.trim().length > 5 && (
+                <div className="my-2 rounded-xl bg-stone-900 p-3.5 text-emerald-300 font-mono text-xs overflow-x-auto shadow-inner leading-normal">
+                  <div className="flex items-center justify-between pb-1 border-b border-stone-800 text-stone-400">
+                    <span className="text-[10px] font-bold text-teal-400 uppercase tracking-wider">
+                      {isTa ? 'நிரல் குறியீடு' : 'Program Code'}
+                    </span>
+                    {onCopy && (
+                      <button
+                        type="button"
+                        onClick={() => onCopy(ans.program_code.replace(/\\n/g, '\n'))}
+                        className="text-[10px] text-stone-400 hover:text-white"
+                      >
+                        {isTa ? 'நகலெடு' : 'Copy'}
+                      </button>
+                    )}
+                  </div>
+                  <pre className="mt-1">{ans.program_code.replace(/\\n/g, '\n')}</pre>
+                </div>
+              )}
+
+              {ans.program_output && ans.program_output.trim().length > 2 && (
+                <div className="my-2 rounded-xl bg-stone-950 p-2.5 text-stone-300 font-mono text-xs overflow-x-auto shadow-inner leading-normal">
+                  <span className="text-[10px] font-bold text-emerald-400 uppercase tracking-wider block pb-1 border-b border-stone-800">
+                    {isTa ? 'இயக்க வெளியீடு' : 'Terminal Output'}
+                  </span>
+                  <pre className="mt-1 text-stone-200">{ans.program_output.replace(/\\n/g, '\n')}</pre>
+                </div>
+              )}
+
+              {ans.advantages_disadvantages && (
+                <div>
+                  <h5 className="font-bold text-rose-950 text-base sm:text-lg underline decoration-rose-400 decoration-2 underline-offset-4">
+                    4. {isTa ? 'நன்மைகள் & தேர்வுச் சுருக்கம்' : 'Advantages & University Summary'}:
+                  </h5>
+                  <p className="font-medium whitespace-pre-line leading-[30px] pt-1">
+                    {ans.advantages_disadvantages.replace(/\\n/g, '\n')}
+                  </p>
+                </div>
+              )}
+            </>
+          ) : (
+            <div className="whitespace-pre-line leading-[30px] font-medium">
+              {String(ans)
+                .replace(/\\n/g, '\n')
+                .replace(/\\"/g, '"')}
+            </div>
+          )}
+        </div>
+      </div>
+    );
+  }
+
+  // Case 1: Structured Object from Gemini backend (Printed View)
   if (typeof ans === 'object') {
     return (
       <div className="space-y-3.5 text-xs sm:text-sm">
@@ -548,6 +659,21 @@ export function StudyPage({ id }: StudyPageProps) {
   const [selectedMark, setSelectedMark] = useState<MarkFilter>('important');
   const [language, setLanguage] = useState<'en' | 'ta'>('en');
   const [expandedAnswers, setExpandedAnswers] = useState<Record<string, boolean>>({});
+  const [noteStyle, setNoteStyle] = useState<'notebook' | 'printed'>('notebook');
+  const [scanSecondsElapsed, setScanSecondsElapsed] = useState<number>(0);
+
+  useEffect(() => {
+    let timer: NodeJS.Timeout;
+    if (aiLoading) {
+      setScanSecondsElapsed(0);
+      timer = setInterval(() => {
+        setScanSecondsElapsed((s) => s + 1);
+      }, 1000);
+    }
+    return () => {
+      if (timer) clearInterval(timer);
+    };
+  }, [aiLoading]);
 
   // Quiz states
   const [showQuiz, setShowQuiz] = useState(false);
@@ -833,9 +959,10 @@ export function StudyPage({ id }: StudyPageProps) {
     void loadScanData();
   }, [id]);
 
-  // ── Step 2: Fetch Gemini Exam Q&A and Groq Quiz (With In-Memory Session Cache) ──
+  // ── Step 2: Fetch Gemini Exam Q&A and Groq Quiz (With In-Memory & LocalStorage Cache) ──
   const loadExamContent = useCallback(async (text: string, lang: LanguageCode | string) => {
     const cacheKey = `${id}_${lang}`;
+    // 1. In-memory fast cache
     const cached = studySessionCache.get(cacheKey);
     if (cached && (cached.geminiData || cached.groqData)) {
       if (cached.geminiData) setGeminiData(cached.geminiData);
@@ -843,6 +970,21 @@ export function StudyPage({ id }: StudyPageProps) {
       setAiLoading(false);
       return;
     }
+
+    // 2. Persistent LocalStorage cache (survives app switching to WhatsApp or tab reload with 0ms recovery)
+    try {
+      const stored = localStorage.getItem(`edumind_study_cache_${id}_${lang}`);
+      if (stored) {
+        const parsedStored = JSON.parse(stored);
+        if (parsedStored && parsedStored.geminiData) {
+          setGeminiData(parsedStored.geminiData);
+          if (parsedStored.groqData) setGroqData(parsedStored.groqData);
+          studySessionCache.set(cacheKey, { geminiData: parsedStored.geminiData, groqData: parsedStored.groqData });
+          setAiLoading(false);
+          return;
+        }
+      }
+    } catch {}
 
     setAiLoading(true);
     setAiError(null);
@@ -874,8 +1016,19 @@ export function StudyPage({ id }: StudyPageProps) {
 
     if (loadedContent) {
       studySessionCache.set(cacheKey, { geminiData: newGeminiData, groqData: newGroqData });
+      try {
+        // Enforce cleanup: prune old caches, keep latest 5 scans
+        const keys = Object.keys(localStorage).filter((k) => k.startsWith('edumind_study_cache_'));
+        if (keys.length >= 5) {
+          keys.sort().slice(0, keys.length - 4).forEach((k) => localStorage.removeItem(k));
+        }
+        localStorage.setItem(
+          `edumind_study_cache_${id}_${lang}`,
+          JSON.stringify({ geminiData: newGeminiData, groqData: newGroqData, timestamp: Date.now() })
+        );
+      } catch {}
     } else {
-      setAiError('Could not process this document. Please ensure the uploaded material contains readable text.');
+      setAiError(lang === 'ta' ? 'இந்த ஆவணத்தை பகுப்பாய்வு செய்ய முடியவில்லை. ஆவணத்தில் தெளிவான எழுத்துக்கள் உள்ளதா என சரிபார்க்கவும்.' : 'Could not process this document. Please ensure the uploaded material contains readable text.');
     }
     setAiLoading(false);
   }, [id]);
@@ -944,10 +1097,10 @@ export function StudyPage({ id }: StudyPageProps) {
         id: q.id,
         question: q.question,
         answer: q.answer,
-        markBadge: '12 Marks Essay',
+        markBadge: language === 'ta' ? '12 மதிப்பெண் விரிவான கட்டுரை' : '12 Marks Essay',
         markType: '12',
         stars: q.importance_stars || 3,
-        priorityTag: q.priority_tag || '⭐⭐⭐ High Frequency University Master Essay (12/12)'
+        priorityTag: q.priority_tag || (language === 'ta' ? '⭐⭐⭐ முதன்மைப் பல்கலைக்கழக கட்டுரை (12/12)' : '⭐⭐⭐ High Frequency University Master Essay (12/12)')
       });
     });
 
@@ -957,10 +1110,10 @@ export function StudyPage({ id }: StudyPageProps) {
         id: q.id,
         question: q.question,
         answer: q.answer,
-        markBadge: '8 Marks Structured',
+        markBadge: language === 'ta' ? '8 மதிப்பெண் கட்டமைப்பு விடை' : '8 Marks Structured',
         markType: '8',
         stars: q.importance_stars || 3,
-        priorityTag: q.priority_tag || '⭐⭐⭐ Core Part B University Question'
+        priorityTag: q.priority_tag || (language === 'ta' ? '⭐⭐⭐ முக்கிய பகுதி-ஆ வினா' : '⭐⭐⭐ Core Part B University Question')
       });
     });
 
@@ -970,10 +1123,10 @@ export function StudyPage({ id }: StudyPageProps) {
         id: q.id,
         question: q.question,
         answer: q.answer,
-        markBadge: '3 Marks Concept',
+        markBadge: language === 'ta' ? '3 மதிப்பெண் கருத்து விளக்கம்' : '3 Marks Concept',
         markType: '3',
         stars: q.importance_stars || 2,
-        priorityTag: q.priority_tag || '⭐⭐ Repeated Conceptual Question'
+        priorityTag: q.priority_tag || (language === 'ta' ? '⭐⭐ மீண்டும் மீண்டும் கேட்கப்படும் வினா' : '⭐⭐ Repeated Conceptual Question')
       });
     });
 
@@ -983,10 +1136,10 @@ export function StudyPage({ id }: StudyPageProps) {
         id: q.id,
         question: q.question,
         answer: q.answer,
-        markBadge: '2 Marks Definition',
+        markBadge: language === 'ta' ? '2 மதிப்பெண் சுருக்க வரையறை' : '2 Marks Definition',
         markType: '2',
         stars: q.importance_stars || 2,
-        priorityTag: q.priority_tag || '⭐⭐ Essential Part A Definition'
+        priorityTag: q.priority_tag || (language === 'ta' ? '⭐⭐ அடிப்படை பகுதி-அ வரையறை' : '⭐⭐ Essential Part A Definition')
       });
     });
 
@@ -1114,7 +1267,48 @@ export function StudyPage({ id }: StudyPageProps) {
                   </p>
                 </div>
 
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-2 flex-wrap">
+                  {/* Notebook vs Printed View Toggle */}
+                  <div className="flex items-center gap-0.5 rounded-lg bg-stone-100 p-0.5 border border-stone-200">
+                    <button
+                      type="button"
+                      onClick={() => setNoteStyle('notebook')}
+                      className={`inline-flex items-center gap-1 px-2.5 py-1 text-xs font-bold rounded-md transition-all cursor-pointer ${
+                        noteStyle === 'notebook'
+                          ? 'bg-amber-500 text-white shadow-xs'
+                          : 'text-stone-600 hover:text-stone-900'
+                      }`}
+                      title={language === 'ta' ? 'நோட்டுப் புத்தகக் குறிப்புகள்' : 'Handwritten Notebook View'}
+                    >
+                      <BookOpen className="h-3 w-3" />
+                      {language === 'ta' ? 'நோட்டுப் புத்தகம்' : 'Notebook'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setNoteStyle('printed')}
+                      className={`inline-flex items-center gap-1 px-2.5 py-1 text-xs font-bold rounded-md transition-all cursor-pointer ${
+                        noteStyle === 'printed'
+                          ? 'bg-teal-700 text-white shadow-xs'
+                          : 'text-stone-600 hover:text-stone-900'
+                      }`}
+                      title={language === 'ta' ? 'அச்சு வடிவம்' : 'Printed View'}
+                    >
+                      <FileText className="h-3 w-3" />
+                      {language === 'ta' ? 'அச்சு வடிவம்' : 'Printed'}
+                    </button>
+                  </div>
+
+                  {/* Print / Save as PDF Button */}
+                  <button
+                    type="button"
+                    onClick={() => window.print()}
+                    className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-bold rounded-lg bg-indigo-50 border border-indigo-200 text-indigo-900 hover:bg-indigo-100 transition-colors shadow-2xs cursor-pointer"
+                    title={language === 'ta' ? 'அச்சிடு / PDF ஆகச் சேமி' : 'Print / Save as PDF'}
+                  >
+                    <Printer className="h-3.5 w-3.5 text-indigo-600" />
+                    {language === 'ta' ? 'அச்சிடு / PDF' : 'Print / PDF'}
+                  </button>
+
                   <button
                     type="button"
                     onClick={expandAll}
@@ -1278,7 +1472,7 @@ export function StudyPage({ id }: StudyPageProps) {
                           {isExpanded && (
                             <div className="mt-3 pt-3 border-t border-stone-200 animate-fade-up">
                               {q.markType === '8' ? (
-                                render8MarkAnswer(q.answer, language, (code) => handleCopyText(code, ansKey))
+                                render8MarkAnswer(q.answer, language, (code) => handleCopyText(code, ansKey), noteStyle)
                               ) : typeof q.answer === 'string' ? (
                                 <div className="rounded-xl bg-stone-50 border border-stone-200 p-4 text-xs sm:text-sm text-stone-800 leading-relaxed font-medium whitespace-pre-line">
                                   {q.answer.replace(/\\n/g, '\n')}
@@ -1377,7 +1571,7 @@ export function StudyPage({ id }: StudyPageProps) {
                 <div className="space-y-4 pt-2">
                   <div className="flex items-center gap-2">
                     <span className="rounded-lg bg-teal-100 px-2.5 py-1 text-xs font-bold text-teal-800">
-                      PART A • 2 MARKS
+                      {language === 'ta' ? 'பகுதி அ • 2 மதிப்பெண்கள்' : 'PART A • 2 MARKS'}
                     </span>
                     <h3 className="text-base font-bold text-ink">
                       {language === 'ta' ? '2-மதிப்பெண் குறுவினாக்கள் (வரையறை / சூத்திரம்)' : 'Short 2-Mark Questions (Definitions & Principles)'}
@@ -1433,7 +1627,7 @@ export function StudyPage({ id }: StudyPageProps) {
                 <div className="space-y-4 pt-4">
                   <div className="flex items-center gap-2">
                     <span className="rounded-lg bg-teal-100 px-2.5 py-1 text-xs font-bold text-teal-800">
-                      PART B • 3 MARKS
+                      {language === 'ta' ? 'பகுதி அ • 3 மதிப்பெண்கள்' : 'PART A • 3 MARKS'}
                     </span>
                     <h3 className="text-base font-bold text-ink">
                       {language === 'ta' ? '3-மதிப்பெண் சிறுவினாக்கள் (பண்புகள் & முக்கியக் கூறுகள்)' : '3-Mark Conceptual Questions (Key Points & Features)'}
@@ -1490,7 +1684,7 @@ export function StudyPage({ id }: StudyPageProps) {
                 <div className="space-y-4 pt-4">
                   <div className="flex items-center gap-2">
                     <span className="rounded-lg bg-indigo-100 px-2.5 py-1 text-xs font-bold text-indigo-900">
-                      PART B • 8 MARKS
+                      {language === 'ta' ? 'பகுதி ஆ • 8 மதிப்பெண்கள்' : 'PART B • 8 MARKS'}
                     </span>
                     <h3 className="text-base font-bold text-ink">
                       {language === 'ta' ? '8-மதிப்பெண் வினாக்கள் (கட்டமைப்பு விளக்கங்கள்)' : 'Structured 8-Mark University Questions (Mechanism & Points)'}
@@ -1540,7 +1734,7 @@ export function StudyPage({ id }: StudyPageProps) {
 
                             {isExpanded && (
                               <div className="mt-3 pt-3 border-t border-indigo-100 animate-fade-up">
-                                {render8MarkAnswer(q.answer, language, (code) => handleCopyText(code, ansKey))}
+                                {render8MarkAnswer(q.answer, language, (code) => handleCopyText(code, ansKey), noteStyle)}
                               </div>
                             )}
                           </div>
@@ -1558,7 +1752,7 @@ export function StudyPage({ id }: StudyPageProps) {
                 <div className="space-y-6 pt-4">
                   <div className="flex items-center gap-2">
                     <span className="rounded-lg bg-purple-100 px-2.5 py-1 text-xs font-bold text-purple-900">
-                      PART C • 12 MARKS
+                      {language === 'ta' ? 'பகுதி இ • 12 மதிப்பெண்கள்' : 'PART C • 12 MARKS'}
                     </span>
                     <h3 className="text-base font-bold text-ink">
                       {language === 'ta' ? '12-மதிப்பெண் முழுமையான விரிவான வினாக்கள்' : '12-Mark University Essay Breakdown (7-Part Exam Format)'}
@@ -1605,7 +1799,29 @@ export function StudyPage({ id }: StudyPageProps) {
                             </button>
 
                             {isExpanded && (
-                              <div className="space-y-5 pt-4 border-t border-purple-100 mt-4 animate-fade-up">
+                              <div
+                                className={
+                                  noteStyle === 'notebook'
+                                    ? `relative rounded-2xl p-5 sm:p-7 shadow-sm border border-purple-200/80 overflow-hidden bg-[#fffdf8] mt-4 ${
+                                        language === 'ta' ? "font-['Kavivanar',_cursive]" : "font-['Caveat',_cursive]"
+                                      }`
+                                    : 'space-y-5 pt-4 border-t border-purple-100 mt-4 animate-fade-up'
+                                }
+                                style={
+                                  noteStyle === 'notebook'
+                                    ? {
+                                        backgroundImage:
+                                          'repeating-linear-gradient(to bottom, transparent 0px, transparent 29px, #e8e2d5 30px)',
+                                        backgroundSize: '100% 30px',
+                                        lineHeight: '30px',
+                                      }
+                                    : undefined
+                                }
+                              >
+                                {noteStyle === 'notebook' && (
+                                  <div className="absolute top-0 bottom-0 left-5 sm:left-7 w-[2px] bg-red-400 opacity-70" />
+                                )}
+                                <div className={noteStyle === 'notebook' ? 'pl-4 sm:pl-6 space-y-4' : 'space-y-5'}>
                                 {/* 1. Introduction & Core Definition */}
                                 {q.answer?.introduction && (
                                   <div className="rounded-2xl bg-teal-50/70 border border-teal-200 p-4 space-y-2">
@@ -1719,6 +1935,7 @@ export function StudyPage({ id }: StudyPageProps) {
                                     </div>
                                   </div>
                                 )}
+                                </div>
                               </div>
                             )}
                           </div>
@@ -1992,7 +2209,9 @@ export function StudyPage({ id }: StudyPageProps) {
                   >
                     <div className="flex items-center justify-between gap-2 mb-1 pb-1 border-b border-black/5">
                       <span className="font-bold text-[10px] opacity-75">
-                        {msg.sender === 'user' ? 'You' : 'Gemini AI'}
+                        {msg.sender === 'user'
+                          ? (language === 'ta' ? 'நீங்கள்' : 'You')
+                          : (language === 'ta' ? 'AI கல்வி உதவியாளர்' : 'AI Helper')}
                       </span>
                       <span className="text-[9px] opacity-60">{msg.timestamp}</span>
                     </div>
@@ -2014,7 +2233,11 @@ export function StudyPage({ id }: StudyPageProps) {
                         </div>
                       )}
                       {msg.sender === 'gemini' ? (
-                        renderFormattedChatMessage(msg.text)
+                        renderFormattedChatMessage(
+                          msg.id === 'welcome' && language === 'ta'
+                            ? 'வணக்கம்! நான் உங்கள் EduMind AI கல்வி உதவியாளர். உங்களுக்கு தேவையான வரையறைகள், 8-மதிப்பெண் விளக்கங்கள், 12-மதிப்பெண் கட்டுரைகள் அல்லது விளக்கப்படங்களை என்னிடம் கேட்கலாம்!'
+                            : msg.text
+                        )
                       ) : (
                         <div className="whitespace-pre-wrap">{msg.text}</div>
                       )}
@@ -2028,7 +2251,7 @@ export function StudyPage({ id }: StudyPageProps) {
                           className="text-[10px] font-semibold text-stone-500 hover:text-teal-700 flex items-center gap-1 transition-colors cursor-pointer"
                         >
                           {copiedCodeId === msg.id ? <Check className="h-3 w-3 text-emerald-600" /> : <Copy className="h-3 w-3" />}
-                          {copiedCodeId === msg.id ? 'Copied' : 'Copy'}
+                          {copiedCodeId === msg.id ? (language === 'ta' ? 'நகலெடுக்கப்பட்டது' : 'Copied') : (language === 'ta' ? 'நகலெடு' : 'Copy')}
                         </button>
                       </div>
                     )}
@@ -2050,8 +2273,15 @@ export function StudyPage({ id }: StudyPageProps) {
               )}
 
               {chatError && (
-                <div className="rounded-xl border border-rose-200 bg-rose-50 p-2.5 text-xs text-rose-800">
-                  {chatError}
+                <div className="rounded-xl border border-rose-200 bg-rose-50 p-2.5 text-xs text-rose-800 flex items-center justify-between gap-2">
+                  <span>{chatError}</span>
+                  <button
+                    type="button"
+                    onClick={() => handleSendChat()}
+                    className="text-[11px] font-bold text-rose-900 bg-rose-100 hover:bg-rose-200 px-2.5 py-1 rounded-md cursor-pointer transition-colors"
+                  >
+                    {language === 'ta' ? 'மீண்டும் முயற்சி' : 'Retry'}
+                  </button>
                 </div>
               )}
 

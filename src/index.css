@@ -200,3 +200,21 @@
     transition-duration: 0.01ms !important;
   }
 }
+
+/* ── Print & Save as PDF Styling ── */
+@media print {
+  body {
+    background: #ffffff !important;
+    color: #111827 !important;
+  }
+  header, nav, aside, button, .no-print, a[href^="#/theory"], #gemini-chat-sidebar {
+    display: none !important;
+  }
+  .card, .rounded-3xl, .rounded-2xl {
+    box-shadow: none !important;
+    border: 1px solid #cbd5e1 !important;
+    break-inside: avoid;
+    page-break-inside: avoid;
+    margin-bottom: 1.5rem !important;
+  }
+}

@@ -80,10 +80,10 @@ class CentralTeacherAudioController {
     this.stopAll();
 
     const reqId = ++this.currentRequestId;
-    this.setSpeaking(true);
 
     const safeEnd = () => {
       if (reqId === this.currentRequestId) {
+        this.setSpeaking(false);
         this.stopAll();
         onEnd?.();
       }
@@ -111,14 +111,29 @@ class CentralTeacherAudioController {
         this.currentAudio = audio;
         audio.playbackRate = playbackRate;
 
+        // Accurate Lip-Sync: Animate mouth ONLY when audio is actively playing sound
+        audio.onplay = () => {
+          if (reqId === this.currentRequestId) {
+            this.setSpeaking(true);
+          }
+        };
+
+        audio.onpause = () => {
+          if (reqId === this.currentRequestId) {
+            this.setSpeaking(false);
+          }
+        };
+
         audio.onended = () => {
           if (reqId === this.currentRequestId) {
+            this.setSpeaking(false);
             safeEnd();
           }
         };
 
         audio.onerror = () => {
           if (reqId === this.currentRequestId) {
+            this.setSpeaking(false);
             this.fallbackBrowserSpeech(spokenText, language, playbackRate, reqId, safeEnd);
           }
         };
@@ -144,6 +159,7 @@ class CentralTeacherAudioController {
     onEnd: () => void
   ): void {
     if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
+      this.setSpeaking(false);
       onEnd();
       return;
     }
@@ -166,14 +182,29 @@ class CentralTeacherAudioController {
       utterance.rate = Math.max(0.7, Math.min(1.4, rate * 0.92));
       utterance.pitch = 1.08; // Pleasant female pitch
 
+      // Lip-Sync onstart and onend
+      utterance.onstart = () => {
+        if (reqId === this.currentRequestId) {
+          this.setSpeaking(true);
+        }
+      };
+
+      utterance.onpause = () => {
+        if (reqId === this.currentRequestId) {
+          this.setSpeaking(false);
+        }
+      };
+
       utterance.onend = () => {
         if (reqId === this.currentRequestId) {
+          this.setSpeaking(false);
           onEnd();
         }
       };
 
       utterance.onerror = () => {
         if (reqId === this.currentRequestId) {
+          this.setSpeaking(false);
           onEnd();
         }
       };

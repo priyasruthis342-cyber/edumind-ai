@@ -40,16 +40,16 @@ export function ScanUploader({
 
   const readFile = async (file: File) => {
     if (file.size > MAX_FILE_BYTES) {
-      setError('File size exceeds the 25 MB limit. Please upload a smaller file.');
+      setError(language === 'ta' ? 'கோப்பின் அளவு 25 MB வரம்பை விட அதிகமாக உள்ளது. சிறிய கோப்பைப் பதிவேற்றவும்.' : 'File size exceeds the 25 MB limit. Please upload a smaller file.');
       return;
     }
     setExtracting(true);
-    setExtractionStatus('Preparing document for extraction...');
+    setExtractionStatus(language === 'ta' ? 'ஆவணத்திலிருந்து உரை பிரித்தெடுக்கப்படுகிறது...' : 'Preparing document for extraction...');
     setError(null);
     try {
       const result = await extractTextFromFile(file, (status) => setExtractionStatus(status), language);
       if (!result.text || !result.text.trim()) {
-        throw new Error('No readable text could be found in the document. Please ensure the file contains legible text or scanned pages.');
+        throw new Error(language === 'ta' ? 'ஆவணத்தில் தெளிவான எழுத்துக்கள் எதுவும் கிடைக்கவில்லை. ஆவணம் அல்லது பக்கங்கள் தெளிவாக உள்ளதா என உறுதிப்படுத்தவும்.' : 'No readable text could be found in the document. Please ensure the file contains legible text or scanned pages.');
       }
       // Preserve full A to Z un-truncated text
       const extractedFullText = result.text.trim();
@@ -58,7 +58,7 @@ export function ScanUploader({
       setKind(result.kind === 'text' ? 'notes' : result.kind);
     } catch (err) {
       console.error('File OCR/extraction error:', err);
-      setError(err instanceof Error ? err.message : 'Failed to extract text from document.');
+      setError(err instanceof Error ? err.message : (language === 'ta' ? 'ஆவணத்திலிருந்து உரையைப் பிரித்தெடுக்க முடியவில்லை.' : 'Failed to extract text from document.'));
     } finally {
       setExtracting(false);
       setExtractionStatus('');
