@@ -4,56 +4,58 @@
 
 @layer base {
   :root {
-    --paper: 246 244 254;
-    --surface: 255 255 255;
-    --ink: 15 23 42;
-    --stone-50: 250 248 255;
-    --stone-100: 243 240 252;
-    --stone-200: 228 224 245;
-    --stone-300: 209 204 232;
-    --stone-400: 156 150 186;
-    --stone-500: 112 105 145;
-    --stone-600: 82 76 110;
-    --stone-700: 58 53 82;
-    --stone-800: 38 34 56;
-    --stone-900: 24 21 38;
-    --stone-950: 14 12 24;
-    color-scheme: light;
+    /* Deep Plum / Midnight Purple Dark Palette */
+    --paper: 19 13 34;       /* #130d22 deep plum base */
+    --surface: 28 18 51;     /* #1c1233 midnight container */
+    --ink: 241 245 249;      /* Slate-100 crisp text */
+    --stone-50: 36 24 64;
+    --stone-100: 45 30 80;
+    --stone-200: 60 42 102;
+    --stone-300: 95 70 150;
+    --stone-400: 160 140 200;
+    --stone-500: 190 175 225;
+    --stone-600: 215 205 238;
+    --stone-700: 232 225 246;
+    --stone-800: 243 238 250;
+    --stone-900: 248 245 253;
+    --stone-950: 253 252 255;
+    color-scheme: dark;
   }
 
   .dark {
-    --paper: 15 17 28;
-    --surface: 24 28 44;
+    --paper: 19 13 34;
+    --surface: 28 18 51;
     --ink: 248 250 252;
-    --stone-50: 28 32 50;
-    --stone-100: 36 41 62;
-    --stone-200: 48 54 80;
-    --stone-300: 64 72 104;
-    --stone-400: 96 106 142;
-    --stone-500: 128 138 176;
-    --stone-600: 164 173 208;
-    --stone-700: 198 205 230;
-    --stone-800: 224 229 244;
-    --stone-900: 240 243 252;
-    --stone-950: 250 252 255;
+    --stone-50: 36 24 64;
+    --stone-100: 45 30 80;
+    --stone-200: 60 42 102;
+    --stone-300: 95 70 150;
+    --stone-400: 160 140 200;
+    --stone-500: 190 175 225;
+    --stone-600: 215 205 238;
+    --stone-700: 232 225 246;
+    --stone-800: 243 238 250;
+    --stone-900: 248 245 253;
+    --stone-950: 253 252 255;
     color-scheme: dark;
   }
 
   html {
     -webkit-text-size-adjust: 100%;
+    background-color: #130d22;
   }
   body {
     @apply bg-paper font-sans text-ink antialiased transition-colors duration-300;
-    background-color: #f6f4fe;
+    background-color: #130d22;
     background-image:
-      radial-gradient(at 0% 0%, rgba(167, 243, 208, 0.65) 0px, transparent 48%),
-      radial-gradient(at 100% 0%, rgba(254, 215, 170, 0.60) 0px, transparent 46%),
-      radial-gradient(at 50% 30%, rgba(221, 214, 254, 0.55) 0px, transparent 52%),
-      radial-gradient(at 0% 100%, rgba(186, 230, 253, 0.60) 0px, transparent 50%),
-      radial-gradient(at 100% 100%, rgba(251, 207, 232, 0.55) 0px, transparent 48%),
-      radial-gradient(at 50% 100%, rgba(254, 240, 138, 0.35) 0px, transparent 45%);
+      radial-gradient(at 0% 0%, rgba(20, 184, 166, 0.14) 0px, transparent 48%),
+      radial-gradient(at 100% 0%, rgba(236, 72, 153, 0.16) 0px, transparent 46%),
+      radial-gradient(at 50% 30%, rgba(168, 85, 247, 0.12) 0px, transparent 52%),
+      radial-gradient(at 0% 100%, rgba(245, 158, 11, 0.10) 0px, transparent 50%),
+      radial-gradient(at 100% 100%, rgba(236, 72, 153, 0.12) 0px, transparent 48%);
     background-attachment: fixed;
     background-size: 100% 100%;
+    color: #f1f5f9;
     line-height: 1.5;
   }
   h1,
@@ -66,20 +68,68 @@
 
 @layer components {
   .btn-primary {
-    @apply inline-flex items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-teal-600 to-indigo-600 px-5 py-3 text-sm font-bold text-white shadow-md shadow-teal-700/20 transition-all duration-200 hover:from-teal-700 hover:to-indigo-700 hover:shadow-lg hover:shadow-teal-700/30 active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-500 disabled:cursor-not-allowed disabled:bg-stone-300 disabled:text-stone-600;
+    @apply inline-flex items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-teal-500 via-indigo-600 to-pink-600 px-5 py-3 text-sm font-bold text-white shadow-lg shadow-pink-600/20 transition-all duration-200 hover:opacity-95 hover:shadow-xl hover:shadow-pink-600/30 active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pink-500 disabled:cursor-not-allowed disabled:opacity-50;
   }
   .btn-secondary {
-    @apply inline-flex items-center justify-center gap-2 rounded-2xl border border-stone-200/90 bg-white/95 px-5 py-3 text-sm font-semibold text-ink shadow-sm transition-all duration-200 hover:border-teal-500 hover:bg-teal-50/50 hover:text-teal-700 active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-500 disabled:cursor-not-allowed disabled:text-stone-500;
+    @apply inline-flex items-center justify-center gap-2 rounded-2xl border border-purple-500/30 bg-[#251742]/90 px-5 py-3 text-sm font-semibold text-purple-100 shadow-sm transition-all duration-200 hover:border-pink-400 hover:bg-[#2f1c54] hover:text-white active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pink-500 disabled:cursor-not-allowed disabled:text-purple-400/50;
   }
   .card {
-    @apply rounded-3xl border border-white/80 bg-white/90 shadow-card backdrop-blur-md transition-all duration-300;
+    @apply rounded-3xl border border-purple-500/20 bg-[#1c1233]/90 text-slate-100 shadow-xl backdrop-blur-md transition-all duration-300;
   }
   .card:hover {
-    @apply shadow-card-hover border-teal-300/50;
+    @apply shadow-2xl border-pink-500/30;
   }
   .input {
-    @apply w-full rounded-2xl border border-stone-200/90 bg-white/95 px-4 py-3 text-sm text-ink placeholder:text-stone-400 shadow-sm transition focus:border-teal-600 focus:bg-white focus:outline-none focus:ring-4 focus:ring-teal-200/50 dark:focus:ring-teal-900/40;
+    @apply w-full rounded-2xl border border-purple-500/30 bg-[#241740]/90 px-4 py-3 text-sm text-slate-100 placeholder:text-purple-300/40 shadow-sm transition focus:border-pink-500 focus:bg-[#2a1b4b] focus:outline-none focus:ring-4 focus:ring-pink-500/20;
   }
+}
+
+/* ── Zero Pure White Backgrounds Rule: Map light cards to rich dark midnight surfaces ── */
+.bg-white {
+  background-color: #1c1233 !important;
+  color: #f1f5f9 !important;
+}
+.bg-white\/95, .bg-white\/90, .bg-white\/85, .bg-white\/80, .bg-white\/75, .bg-white\/70 {
+  background-color: rgba(28, 18, 51, 0.92) !important;
+  color: #f1f5f9 !important;
+}
+
+/* Glowing Neon Badges & Pills */
+.bg-amber-100, .bg-amber-50 {
+  background-color: rgba(245, 158, 11, 0.18) !important;
+  color: #fde68a !important;
+}
+.bg-teal-100, .bg-teal-50 {
+  background-color: rgba(20, 184, 166, 0.18) !important;
+  color: #99f6e4 !important;
+}
+.bg-indigo-100, .bg-indigo-50 {
+  background-color: rgba(99, 102, 241, 0.22) !important;
+  color: #c7d2fe !important;
+}
+.bg-purple-100, .bg-purple-50 {
+  background-color: rgba(168, 85, 247, 0.22) !important;
+  color: #e9d5ff !important;
+}
+.bg-pink-100, .bg-pink-50 {
+  background-color: rgba(236, 72, 153, 0.22) !important;
+  color: #fbcfe8 !important;
+}
+.bg-rose-100, .bg-rose-50 {
+  background-color: rgba(244, 63, 94, 0.22) !important;
+  color: #fecdd3 !important;
+}
+.bg-emerald-100, .bg-emerald-50 {
+  background-color: rgba(16, 185, 129, 0.20) !important;
+  color: #a7f3d0 !important;
+}
+
+/* Ensure text readability across dark surfaces */
+.text-stone-700, .text-stone-800, .text-stone-900, .text-slate-800, .text-slate-900 {
+  color: #f1f5f9 !important;
+}
+.text-stone-500, .text-stone-600, .text-slate-500, .text-slate-600 {
+  color: #cbd5e1 !important;
 }
 
 /* Tinted pastel surfaces keep their hue in dark mode while text stays readable. */

@@ -139,7 +139,7 @@ export function MathWhiteboard({
   // Controls
   const [isPaused, setIsPaused] = useState<boolean>(false);
   const [playbackSpeed, setPlaybackSpeed] = useState<number>(1.0);
-  const [isMuted, setIsMuted] = useState<boolean>(false);
+  const [isMuted, setIsMuted] = useState<boolean>(true);
 
   // Typewriter Text
   const [displayedText, setDisplayedText] = useState<string>('');
@@ -575,21 +575,25 @@ export function MathWhiteboard({
               </div>
 
               {/* Chalk Handwriting Text Area (Caveat / Patrick Hand font) */}
-              <div className="relative z-10 flex-1 py-4 font-['Caveat',_'Patrick_Hand',_cursive] text-2xl sm:text-3xl tracking-wide text-amber-100 leading-relaxed overflow-x-auto min-h-[160px]">
-                <RenderMathText text={displayedText} />
-                {isWriting && (
-                  <span className="inline-block h-6 w-2 bg-amber-300 ml-1.5 animate-pulse align-middle" />
-                )}
-              </div>
-
-              {/* Final Answer Banner (When on finalAnswer phase) */}
-              {phase === 'finalAnswer' && lesson.finalAnswer && (
-                <div className="relative z-10 p-4 rounded-2xl border-2 border-dashed border-amber-400 bg-amber-950/50 text-center animate-in zoom-in-95 my-2">
-                  <span className="text-xs uppercase font-serif font-extrabold tracking-wider text-amber-300 block mb-1">
-                    🎯 {isTamil ? 'இறுதி விடை:' : 'FINAL ANSWER:'}
-                  </span>
-                  <div className="text-2xl sm:text-3xl font-black font-['Caveat',_cursive] text-white">
-                    <RenderMathText text={lesson.finalAnswer} />
+              {phase !== 'finalAnswer' ? (
+                <div className="relative z-10 flex-1 py-4 font-['Caveat',_'Patrick_Hand',_cursive] text-2xl sm:text-3xl tracking-wide text-amber-100 leading-relaxed overflow-x-auto min-h-[160px]">
+                  <RenderMathText text={displayedText} />
+                  {isWriting && (
+                    <span className="inline-block h-6 w-2 bg-amber-300 ml-1.5 animate-pulse align-middle" />
+                  )}
+                </div>
+              ) : (
+                <div className="relative z-10 flex-1 flex flex-col justify-center items-center py-4 min-h-[160px]">
+                  <div className="w-full max-w-md p-5 rounded-2xl border-2 border-dashed border-amber-400 bg-amber-950/60 text-center animate-in zoom-in-95 shadow-lg">
+                    <span className="text-xs uppercase font-serif font-extrabold tracking-wider text-amber-300 block mb-2">
+                      🎯 {isTamil ? 'இறுதி விடை:' : 'FINAL VERIFIED ANSWER:'}
+                    </span>
+                    <div className="text-3xl sm:text-4xl font-black font-['Caveat',_cursive] text-white my-1">
+                      <RenderMathText text={lesson.finalAnswer} />
+                    </div>
+                    {isWriting && (
+                      <span className="inline-block h-6 w-2 bg-amber-300 ml-1.5 animate-pulse align-middle" />
+                    )}
                   </div>
                 </div>
               )}
@@ -689,48 +693,85 @@ export function MathWhiteboard({
                 </span>
               </div>
 
-              {/* Rough Work Content List */}
-              <div className="py-3 space-y-2.5 text-xs text-amber-950 font-sans leading-relaxed">
-                {phase === 'question' && (
-                  <>
-                    <p className="font-semibold text-amber-900">
+              {/* Continuous Accumulating Rough Work Worksheet */}
+              <div className="py-3 space-y-2.5 text-xs text-amber-950 font-sans leading-relaxed max-h-[360px] overflow-y-auto pr-1">
+                {/* 1. Problem Statement Parameters (Always present at top) */}
+                <div className={`p-2.5 rounded-xl border transition-all ${
+                  phase === 'question'
+                    ? 'bg-amber-100/90 border-2 border-amber-400 shadow-xs'
+                    : 'bg-white/80 border-amber-200/70'
+                }`}>
+                  <div className="flex items-center justify-between pb-1">
+                    <span className="font-bold text-amber-950 text-[11px]">
                       {isTamil ? '• வினாவின் மூலக் கூறுகள்:' : '• Problem Parameters:'}
-                    </p>
-                    <div className="p-2.5 rounded-xl bg-white border border-amber-200 text-xs font-mono">
-                      <RenderMathText text={questionBoardText} />
-                    </div>
-                    <p className="text-[11px] text-amber-800">
-                      {isTamil ? 'இடப்பக்கம் மற்றும் வலப்பக்க உறுப்புகளைக் கவனித்து உரிய கணித முறையைத் தேர்ந்தெடுக்கிறோம்.' : 'Examining LHS and RHS to choose the correct algebraic method.'}
-                    </p>
-                  </>
-                )}
+                    </span>
+                    {phase === 'question' && (
+                      <span className="text-[10px] font-bold text-amber-800 bg-amber-200/80 px-1.5 py-0.5 rounded">
+                        {isTamil ? 'தற்போது' : 'Active'}
+                      </span>
+                    )}
+                  </div>
+                  <div className="font-mono text-xs text-amber-950">
+                    <RenderMathText text={questionBoardText} />
+                  </div>
+                </div>
 
-                {phase === 'step' && (
-                  <>
-                    <p className="font-semibold text-amber-900">
-                      {isTamil ? `• படி ${currentStepIndex + 1} சுருக்குதல் & குறிப்புகள்:` : `• Step ${currentStepIndex + 1} Calculation Notes:`}
-                    </p>
-                    <div className="p-2.5 rounded-xl bg-white border border-amber-200 text-xs font-mono">
-                      <RenderMathText text={steps[currentStepIndex]?.board || ''} />
-                    </div>
-                    <p className="text-[11px] text-amber-800">
-                      {isTamil ? 'விதிகளின்படி சமன்பாட்டின் இருபுறமும் சுருக்கி எளிய வடிவம் பெறப்படுகிறது.' : 'Applying mathematical rules to simplify terms towards solution.'}
-                    </p>
-                  </>
-                )}
+                {/* 2. Cumulative Steps List (Accumulating without erasing) */}
+                {steps.map((step, idx) => {
+                  const isStepActive = phase === 'step' && currentStepIndex === idx;
+                  const isStepPassed = (phase === 'step' && currentStepIndex > idx) || phase === 'finalAnswer';
 
+                  // Hide future steps that haven't been reached yet
+                  if (!isStepActive && !isStepPassed && phase === 'question') return null;
+
+                  return (
+                    <div
+                      key={idx}
+                      className={`p-2.5 rounded-xl border transition-all ${
+                        isStepActive
+                          ? 'bg-amber-100/90 border-2 border-amber-400 shadow-xs'
+                          : isStepPassed
+                          ? 'bg-white/80 border-amber-200/70'
+                          : 'bg-stone-50/60 border-stone-200 opacity-60'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between pb-1">
+                        <span className="font-bold text-amber-950 text-[11px]">
+                          {isTamil ? `• படி ${idx + 1} சுருக்குதல் & குறிப்புகள்:` : `• Step ${idx + 1} Notes:`}
+                        </span>
+                        {isStepActive ? (
+                          <span className="text-[10px] font-bold text-amber-800 bg-amber-200/80 px-1.5 py-0.5 rounded">
+                            {isTamil ? 'தற்போது' : 'Active'}
+                          </span>
+                        ) : isStepPassed ? (
+                          <span className="text-[10px] text-emerald-700 font-bold">✓</span>
+                        ) : null}
+                      </div>
+                      <div className="font-mono text-xs text-stone-900 overflow-x-auto">
+                        <RenderMathText text={step.board} />
+                      </div>
+                    </div>
+                  );
+                })}
+
+                {/* 3. Final Verification (Appended when finalAnswer reached) */}
                 {phase === 'finalAnswer' && (
-                  <>
-                    <p className="font-semibold text-emerald-900">
-                      {isTamil ? '• இறுதி விடை சரிபார்ப்பு:' : '• Final Result Verification:'}
-                    </p>
-                    <div className="p-2.5 rounded-xl bg-emerald-50 border border-emerald-300 text-xs font-mono font-bold text-emerald-950">
+                  <div className="p-2.5 rounded-xl bg-emerald-50 border-2 border-emerald-400 shadow-xs transition-all">
+                    <div className="flex items-center justify-between pb-1">
+                      <span className="font-bold text-emerald-950 text-[11px]">
+                        {isTamil ? '• இறுதி விடை சரிபார்ப்பு:' : '• Final Result Verification:'}
+                      </span>
+                      <span className="text-[10px] font-bold text-emerald-800 bg-emerald-200 px-1.5 py-0.5 rounded">
+                        ✓ {isTamil ? 'சரிபார்க்கப்பட்டது' : 'Verified'}
+                      </span>
+                    </div>
+                    <div className="font-mono text-xs font-bold text-emerald-950">
                       <RenderMathText text={lesson.finalAnswer || ''} />
                     </div>
-                    <p className="text-[11px] text-emerald-800">
-                      {isTamil ? 'பெறப்பட்ட விடை சரிபார்க்கப்பட்டு இறுதி விடை உறுதி செய்யப்பட்டுள்ளது.' : 'Verified by substitution; final boxed result holds true.'}
+                    <p className="text-[10px] text-emerald-800 mt-1">
+                      {isTamil ? 'பெறப்பட்ட விடை சமன்பாட்டில் பிரதியிடப்பட்டு உறுதி செய்யப்பட்டுள்ளது.' : 'Verified by substitution; final boxed result holds true.'}
                     </p>
-                  </>
+                  </div>
                 )}
               </div>
             </div>

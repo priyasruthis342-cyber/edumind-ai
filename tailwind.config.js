@@ -5,10 +5,10 @@ export default {
   theme: {
     extend: {
       fontFamily: {
-        display: ['Fraunces', 'Georgia', 'serif'],
+        display: ['"Baloo Thambi 2"', 'Fraunces', 'Georgia', 'serif'],
         sans: [
+          '"Noto Sans Tamil"',
           'Inter',
-          'Noto Sans Tamil',
           'Noto Sans Telugu',
           'Noto Sans Malayalam',
           'Noto Sans Kannada',

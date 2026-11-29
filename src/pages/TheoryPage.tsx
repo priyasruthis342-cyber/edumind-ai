@@ -832,7 +832,7 @@ export function TheoryPage() {
                 <div>
                   <h3 className="text-base font-bold text-ink flex items-center gap-2">
                     <Volume2 className="h-5 w-5 text-indigo-600" />
-                    {audioLang === 'ta' ? '3. நேரடி குரல் வாசிப்பு உரை (Live Transcript)' : '3. Real-Time Spoken Audio Transcript'}
+                    {audioLang === 'ta' ? '3. நேரடி உரை விளக்கம்' : '3. Real-Time Spoken Audio Transcript'}
                   </h3>
                   <p className="text-xs text-stone-500 mt-0.5">
                     {audioLang === 'ta'

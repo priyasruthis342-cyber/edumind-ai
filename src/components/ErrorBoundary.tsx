@@ -25,7 +25,7 @@ export class ErrorBoundary extends Component<Props, State> {
     errorInfo: null,
     copied: false,
     isLooping: false,
-    showDetails: false,
+    showDetails: true,
   };
 
   public static getDerivedStateFromError(error: Error): Partial<State> {

@@ -694,6 +694,8 @@ export function StudyPage({ id }: StudyPageProps) {
   const [chatError, setChatError] = useState<string | null>(null);
   const [copiedCodeId, setCopiedCodeId] = useState<string | null>(null);
   const chatMessagesEndRef = useRef<HTMLDivElement | null>(null);
+  const isSendingChatRef = useRef<boolean>(false);
+  const lastChatQueryRef = useRef<{ text: string; attachment: any } | null>(null);
 
   // ── AI Chat Image / Question File Attachment State ────────────
   const chatFileInputRef = useRef<HTMLInputElement | null>(null);
@@ -869,7 +871,9 @@ export function StudyPage({ id }: StudyPageProps) {
     setExpandedAnswers({});
   };
 
-  const handleSendChat = async (customQuery?: string) => {
+  const handleSendChat = async (customQuery?: string, isRetry: boolean = false) => {
+    if (isSendingChatRef.current || chatLoading) return;
+
     // 1. Immediately abort and detach any active microphone input to prevent speech re-populating chatInput
     isListeningRef.current = false;
     setIsListening(false);
@@ -882,27 +886,37 @@ export function StudyPage({ id }: StudyPageProps) {
       } catch (_e) {}
     }
 
-    const currentAttachment = chatAttachment;
-    const queryToSend = (customQuery || chatInput).trim();
-    if (!queryToSend && !currentAttachment) return;
-    if (chatLoading) return;
+    let effectiveText = '';
+    let currentAttachment = null;
 
-    // 2. Clear out the chat input box and attachment immediately
-    setChatInput('');
-    setChatAttachment(null);
+    if (isRetry && lastChatQueryRef.current) {
+      effectiveText = lastChatQueryRef.current.text;
+      currentAttachment = lastChatQueryRef.current.attachment;
+    } else {
+      currentAttachment = chatAttachment;
+      const queryToSend = (customQuery || chatInput).trim();
+      if (!queryToSend && !currentAttachment) return;
 
-    const effectiveText = queryToSend || (currentAttachment ? `Please examine this attached study image / handwritten question sheet (${currentAttachment.file.name}), solve the problem with step-by-step clarity, and explain the key concepts.` : '');
+      effectiveText = queryToSend || (currentAttachment ? `Please examine this attached study image / handwritten question sheet (${currentAttachment.file.name}), solve the problem with step-by-step clarity, and explain the key concepts.` : '');
+      lastChatQueryRef.current = { text: effectiveText, attachment: currentAttachment };
 
-    const userMsg: ChatMessage = {
-      id: 'user_' + Date.now(),
-      sender: 'user',
-      text: effectiveText,
-      timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-      imageUrl: currentAttachment?.previewUrl,
-      attachmentName: currentAttachment?.file.name,
-    };
+      // 2. Clear out the chat input box and attachment immediately
+      setChatInput('');
+      setChatAttachment(null);
 
-    setChatMessages((prev) => [...prev, userMsg]);
+      // Add user message bubble to UI (only on new message, never duplicate on retry)
+      const userMsg: ChatMessage = {
+        id: 'user_' + Date.now(),
+        sender: 'user',
+        text: effectiveText,
+        timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+        imageUrl: currentAttachment?.previewUrl,
+        attachmentName: currentAttachment?.file.name,
+      };
+      setChatMessages((prev) => [...prev, userMsg]);
+    }
+
+    isSendingChatRef.current = true;
     setChatLoading(true);
     setChatError(null);
 
@@ -928,10 +942,12 @@ export function StudyPage({ id }: StudyPageProps) {
         timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
       };
       setChatMessages((prev) => [...prev, geminiMsg]);
+      setChatError(null);
     } catch (err) {
-      const msg = err instanceof Error ? err.message : 'Could not reach Gemini AI.';
+      const msg = err instanceof Error ? err.message : (language === 'ta' ? 'AI கல்வி உதவியாளரை இணைக்க முடியவில்லை. மீண்டும் முயற்சிக்கவும்.' : 'Could not reach Gemini AI. Please retry.');
       setChatError(msg);
     } finally {
+      isSendingChatRef.current = false;
       setChatLoading(false);
     }
   };
@@ -1195,7 +1211,9 @@ export function StudyPage({ id }: StudyPageProps) {
         </div>
 
         <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
-          {geminiData?.chapter_title || scan?.chapter_title || scan?.file_name || (language === 'ta' ? 'பாடத்திட்ட பாடம் & முக்கிய வினாக்கள்' : 'Chapter Study & Important Questions')}
+          {language === 'ta'
+            ? ((geminiData?.chapter_title && geminiData.chapter_title !== 'Syllabus Chapter') ? geminiData.chapter_title : (scan?.chapter_title && scan.chapter_title !== 'Syllabus Chapter' ? scan.chapter_title : 'பாடத்திட்ட பாடம் & முக்கிய வினாக்கள்'))
+            : (geminiData?.chapter_title || scan?.chapter_title || scan?.file_name || 'Chapter Study & Important Questions')}
         </h1>
         <p className="mt-2 text-sm text-teal-100">
           {language === 'ta'
@@ -2051,7 +2069,7 @@ export function StudyPage({ id }: StudyPageProps) {
                         disabled={Object.keys(quizAnswers).length === 0}
                         className="btn-primary px-6 py-3 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-bold cursor-pointer disabled:opacity-50"
                       >
-                        Submit Quiz &amp; Check Answers
+                        {language === 'ta' ? 'விடைகளைச் சமர்ப்பித்து மதிப்பெண் பார்க்க' : 'Submit Quiz & Check Answers'}
                       </button>
                     </div>
                   )}
@@ -2086,7 +2104,7 @@ export function StudyPage({ id }: StudyPageProps) {
               </div>
 
               <span className="text-[10px] uppercase font-bold text-teal-800 bg-teal-50 px-2 py-0.5 rounded-md border border-teal-200">
-                Gemini AI
+                {language === 'ta' ? 'AI கல்வி உதவியாளர்' : 'Gemini AI'}
               </span>
             </div>
 
@@ -2277,8 +2295,9 @@ export function StudyPage({ id }: StudyPageProps) {
                   <span>{chatError}</span>
                   <button
                     type="button"
-                    onClick={() => handleSendChat()}
-                    className="text-[11px] font-bold text-rose-900 bg-rose-100 hover:bg-rose-200 px-2.5 py-1 rounded-md cursor-pointer transition-colors"
+                    onClick={() => handleSendChat(undefined, true)}
+                    disabled={chatLoading}
+                    className="text-[11px] font-bold text-rose-900 bg-rose-100 hover:bg-rose-200 px-2.5 py-1 rounded-md cursor-pointer transition-colors disabled:opacity-50"
                   >
                     {language === 'ta' ? 'மீண்டும் முயற்சி' : 'Retry'}
                   </button>
@@ -2363,7 +2382,9 @@ export function StudyPage({ id }: StudyPageProps) {
                 onSubmit={(e) => {
                   e.preventDefault();
                   if (isListening) stopListening();
-                  handleSendChat();
+                  if (!chatLoading && !isSendingChatRef.current) {
+                    void handleSendChat();
+                  }
                 }}
                 className="flex items-center gap-1.5"
               >
