@@ -4,132 +4,171 @@
 
 @layer base {
   :root {
-    /* Deep Plum / Midnight Purple Dark Palette */
-    --paper: 19 13 34;       /* #130d22 deep plum base */
-    --surface: 28 18 51;     /* #1c1233 midnight container */
-    --ink: 241 245 249;      /* Slate-100 crisp text */
-    --stone-50: 36 24 64;
-    --stone-100: 45 30 80;
-    --stone-200: 60 42 102;
-    --stone-300: 95 70 150;
-    --stone-400: 160 140 200;
-    --stone-500: 190 175 225;
-    --stone-600: 215 205 238;
-    --stone-700: 232 225 246;
-    --stone-800: 243 238 250;
-    --stone-900: 248 245 253;
-    --stone-950: 253 252 255;
-    color-scheme: dark;
-  }
-
-  .dark {
-    --paper: 19 13 34;
-    --surface: 28 18 51;
-    --ink: 248 250 252;
-    --stone-50: 36 24 64;
-    --stone-100: 45 30 80;
-    --stone-200: 60 42 102;
-    --stone-300: 95 70 150;
-    --stone-400: 160 140 200;
-    --stone-500: 190 175 225;
-    --stone-600: 215 205 238;
-    --stone-700: 232 225 246;
-    --stone-800: 243 238 250;
-    --stone-900: 248 245 253;
-    --stone-950: 253 252 255;
-    color-scheme: dark;
+    /* Light/Medium Space Adventure + Rainbow Palette */
+    --paper: 248 250 255;       /* #f8faff pale sky/lavender background */
+    --surface: 255 255 255;     /* #ffffff pure card surface */
+    --ink: 31 35 71;            /* #1F2347 Dark Navy body text (>= 8:1 contrast) */
+    --stone-50: 248 250 255;
+    --stone-100: 241 244 253;
+    --stone-200: 226 232 248;
+    --stone-300: 203 213 240;
+    --stone-400: 148 163 205;
+    --stone-500: 100 116 165;
+    --stone-600: 71 85 130;
+    --stone-700: 50 60 98;
+    --stone-800: 38 45 78;
+    --stone-900: 31 35 71;
+    --stone-950: 20 22 45;
+    color-scheme: light;
   }
 
   html {
     -webkit-text-size-adjust: 100%;
-    background-color: #130d22;
+    background-color: #f8faff;
   }
+
   body {
     @apply bg-paper font-sans text-ink antialiased transition-colors duration-300;
-    background-color: #130d22;
+    background-color: #f8faff;
     background-image:
-      radial-gradient(at 0% 0%, rgba(20, 184, 166, 0.14) 0px, transparent 48%),
-      radial-gradient(at 100% 0%, rgba(236, 72, 153, 0.16) 0px, transparent 46%),
-      radial-gradient(at 50% 30%, rgba(168, 85, 247, 0.12) 0px, transparent 52%),
-      radial-gradient(at 0% 100%, rgba(245, 158, 11, 0.10) 0px, transparent 50%),
-      radial-gradient(at 100% 100%, rgba(236, 72, 153, 0.12) 0px, transparent 48%);
+      radial-gradient(at 0% 0%, rgba(56, 182, 255, 0.12) 0px, transparent 48%),
+      radial-gradient(at 100% 0%, rgba(255, 93, 162, 0.12) 0px, transparent 46%),
+      radial-gradient(at 50% 30%, rgba(124, 92, 255, 0.08) 0px, transparent 52%),
+      radial-gradient(at 0% 100%, rgba(32, 201, 166, 0.10) 0px, transparent 50%),
+      radial-gradient(at 100% 100%, rgba(255, 159, 67, 0.12) 0px, transparent 48%);
     background-attachment: fixed;
     background-size: 100% 100%;
-    color: #f1f5f9;
+    color: #1F2347;
     line-height: 1.5;
   }
+
   h1,
   h2,
-  h3 {
+  h3,
+  h4,
+  h5,
+  h6 {
     @apply font-display;
-    line-height: 1.2;
+    color: #2A164D;
+    line-height: 1.25;
   }
 }
 
 @layer components {
+  /* Rainbow Accent Buttons */
   .btn-primary {
-    @apply inline-flex items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-teal-500 via-indigo-600 to-pink-600 px-5 py-3 text-sm font-bold text-white shadow-lg shadow-pink-600/20 transition-all duration-200 hover:opacity-95 hover:shadow-xl hover:shadow-pink-600/30 active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pink-500 disabled:cursor-not-allowed disabled:opacity-50;
+    @apply inline-flex items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-[#7C5CFF] via-[#FF5DA2] to-[#FF9F43] px-5 py-3 text-sm font-bold text-white shadow-md shadow-pink-500/25 transition-all duration-200 hover:opacity-95 hover:shadow-lg hover:shadow-pink-500/35 hover:scale-[1.02] active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#7C5CFF] disabled:cursor-not-allowed disabled:opacity-50;
   }
+
   .btn-secondary {
-    @apply inline-flex items-center justify-center gap-2 rounded-2xl border border-purple-500/30 bg-[#251742]/90 px-5 py-3 text-sm font-semibold text-purple-100 shadow-sm transition-all duration-200 hover:border-pink-400 hover:bg-[#2f1c54] hover:text-white active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pink-500 disabled:cursor-not-allowed disabled:text-purple-400/50;
+    @apply inline-flex items-center justify-center gap-2 rounded-2xl border border-indigo-100 bg-white/95 px-5 py-3 text-sm font-bold text-[#1F2347] shadow-sm transition-all duration-200 hover:border-[#7C5CFF]/40 hover:bg-indigo-50/50 hover:text-[#7C5CFF] active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#7C5CFF] disabled:cursor-not-allowed disabled:text-stone-400;
   }
+
   .card {
-    @apply rounded-3xl border border-purple-500/20 bg-[#1c1233]/90 text-slate-100 shadow-xl backdrop-blur-md transition-all duration-300;
+    @apply rounded-3xl border border-indigo-100/80 bg-white/95 text-[#1F2347] shadow-[0_4px_24px_-2px_rgba(31,35,71,0.06)] backdrop-blur-md transition-all duration-300;
   }
+
   .card:hover {
-    @apply shadow-2xl border-pink-500/30;
+    @apply shadow-[0_8px_32px_-2px_rgba(31,35,71,0.10)] border-indigo-200;
   }
+
   .input {
-    @apply w-full rounded-2xl border border-purple-500/30 bg-[#241740]/90 px-4 py-3 text-sm text-slate-100 placeholder:text-purple-300/40 shadow-sm transition focus:border-pink-500 focus:bg-[#2a1b4b] focus:outline-none focus:ring-4 focus:ring-pink-500/20;
+    @apply w-full rounded-2xl border border-indigo-100 bg-white px-4 py-3 text-sm text-[#1F2347] placeholder:text-stone-400 shadow-sm transition focus:border-[#7C5CFF] focus:bg-white focus:outline-none focus:ring-4 focus:ring-[#7C5CFF]/15;
   }
 }
 
-/* ── Zero Pure White Backgrounds Rule: Map light cards to rich dark midnight surfaces ── */
-.bg-white {
-  background-color: #1c1233 !important;
-  color: #f1f5f9 !important;
-}
-.bg-white\/95, .bg-white\/90, .bg-white\/85, .bg-white\/80, .bg-white\/75, .bg-white\/70 {
-  background-color: rgba(28, 18, 51, 0.92) !important;
-  color: #f1f5f9 !important;
-}
-
-/* Glowing Neon Badges & Pills */
-.bg-amber-100, .bg-amber-50 {
-  background-color: rgba(245, 158, 11, 0.18) !important;
-  color: #fde68a !important;
-}
-.bg-teal-100, .bg-teal-50 {
-  background-color: rgba(20, 184, 166, 0.18) !important;
-  color: #99f6e4 !important;
-}
-.bg-indigo-100, .bg-indigo-50 {
-  background-color: rgba(99, 102, 241, 0.22) !important;
-  color: #c7d2fe !important;
-}
-.bg-purple-100, .bg-purple-50 {
-  background-color: rgba(168, 85, 247, 0.22) !important;
-  color: #e9d5ff !important;
-}
-.bg-pink-100, .bg-pink-50 {
-  background-color: rgba(236, 72, 153, 0.22) !important;
-  color: #fbcfe8 !important;
-}
-.bg-rose-100, .bg-rose-50 {
-  background-color: rgba(244, 63, 94, 0.22) !important;
-  color: #fecdd3 !important;
-}
-.bg-emerald-100, .bg-emerald-50 {
-  background-color: rgba(16, 185, 129, 0.20) !important;
-  color: #a7f3d0 !important;
+/* ── STRICT READABILITY: FIXED INK ON CREAM NOTEBOOK PAPER ── */
+.notebook-paper,
+.notebook-ruled-page {
+  background-color: #fffdf5 !important;
+  color: #1F2347 !important;
+  background-image: repeating-linear-gradient(transparent, transparent 31px, rgba(148, 163, 184, 0.22) 31px, rgba(148, 163, 184, 0.22) 32px) !important;
+  line-height: 32px !important;
 }
 
-/* Ensure text readability across dark surfaces */
-.text-stone-700, .text-stone-800, .text-stone-900, .text-slate-800, .text-slate-900 {
-  color: #f1f5f9 !important;
+.notebook-paper h1,
+.notebook-paper h2,
+.notebook-paper h3,
+.notebook-paper h4,
+.notebook-ruled-page h1,
+.notebook-ruled-page h2,
+.notebook-ruled-page h3 {
+  color: #1e3a8a !important; /* Dark Blue Ink */
 }
-.text-stone-500, .text-stone-600, .text-slate-500, .text-slate-600 {
-  color: #cbd5e1 !important;
+
+.notebook-paper .key-term,
+.notebook-ruled-page .key-term {
+  color: #991b1b !important; /* Dark Red Ink */
+  font-weight: 700;
+}
+
+.notebook-paper .formula-box,
+.notebook-ruled-page .formula-box,
+.notebook-paper .formula-ink {
+  color: #065f46 !important; /* Dark Forest Green Ink */
+}
+
+.notebook-paper mark,
+.notebook-paper .highlight-soft,
+.notebook-ruled-page mark {
+  background-color: rgba(254, 240, 138, 0.65) !important;
+  color: #1F2347 !important;
+  padding: 0.12em 0.35em !important;
+  border-radius: 4px !important;
+}
+
+/* ── Rainbow Badge Helpers ── */
+.badge-rainbow-violet {
+  background: rgba(124, 92, 255, 0.12);
+  color: #5b36f5;
+  border: 1px solid rgba(124, 92, 255, 0.25);
+}
+.badge-rainbow-pink {
+  background: rgba(255, 93, 162, 0.12);
+  color: #e02476;
+  border: 1px solid rgba(255, 93, 162, 0.25);
+}
+.badge-rainbow-teal {
+  background: rgba(32, 201, 166, 0.14);
+  color: #0d8a70;
+  border: 1px solid rgba(32, 201, 166, 0.28);
+}
+.badge-rainbow-sky {
+  background: rgba(56, 182, 255, 0.14);
+  color: #0b7dc4;
+  border: 1px solid rgba(56, 182, 255, 0.28);
+}
+.badge-rainbow-orange {
+  background: rgba(255, 159, 67, 0.14);
+  color: #c96504;
+  border: 1px solid rgba(255, 159, 67, 0.30);
+}
+.badge-rainbow-yellow {
+  background: rgba(255, 217, 61, 0.20);
+  color: #8f6b00;
+  border: 1px solid rgba(255, 217, 61, 0.40);
+}
+
+/* ── High Contrast Color Tokens for Light / Space Rainbow Theme ── */
+.text-navy-primary {
+  color: #1F2347 !important;
+}
+.text-violet-heading {
+  color: #2A164D !important;
+}
+.text-navy-muted {
+  color: #555C82 !important;
+}
+
+/* Ensure headings and body text have sharp, readable contrast */
+.text-slate-900, .text-slate-800, .text-stone-900, .text-stone-800 {
+  color: #1F2347 !important;
+}
+.text-slate-700, .text-stone-700 {
+  color: #2D335A !important;
+}
+.text-slate-600, .text-stone-600, .text-slate-500, .text-stone-500 {
+  color: #525982 !important;
 }
 
 /* Tinted pastel surfaces keep their hue in dark mode while text stays readable. */
@@ -137,24 +176,29 @@
 .dark .bg-pink-100 {
   background-color: rgb(131 24 67 / 0.35);
 }
+
 .dark .bg-sky-50,
 .dark .bg-sky-100 {
   background-color: rgb(12 74 110 / 0.35);
 }
+
 .dark .bg-green-50,
 .dark .bg-green-100 {
   background-color: rgb(20 83 45 / 0.35);
 }
+
 .dark .bg-amber-50,
 .dark .bg-amber-100,
 .dark .bg-yellow-50,
 .dark .bg-yellow-100 {
   background-color: rgb(120 53 15 / 0.35);
 }
+
 .dark .bg-rose-50,
 .dark .bg-rose-100 {
   background-color: rgb(136 19 55 / 0.35);
 }
+
 .dark .text-pink-950,
 .dark .text-pink-900,
 .dark .text-pink-800,
@@ -170,14 +214,17 @@
 .dark .text-emerald-950 {
   color: rgb(var(--ink));
 }
+
 .dark .text-pink-700,
 .dark .text-pink-600 {
   color: rgb(249 168 212);
 }
+
 .dark .text-green-700,
 .dark .text-green-600 {
   color: rgb(134 239 172);
 }
+
 .dark .text-sky-700,
 .dark .text-sky-600 {
   color: rgb(125 211 252);
@@ -185,10 +232,13 @@
 
 /* ── Live Voice Glowing Blue Orb & Audio Visualizer ────────── */
 @keyframes orbGlowPulse {
-  0%, 100% {
+
+  0%,
+  100% {
     box-shadow: 0 0 35px rgba(56, 189, 248, 0.75), 0 0 75px rgba(37, 99, 235, 0.45), inset 0 0 25px rgba(255, 255, 255, 0.65);
     transform: scale(1);
   }
+
   50% {
     box-shadow: 0 0 55px rgba(56, 189, 248, 0.95), 0 0 110px rgba(99, 102, 241, 0.7), inset 0 0 35px rgba(255, 255, 255, 0.9);
     transform: scale(1.05);
@@ -200,10 +250,12 @@
     box-shadow: 0 0 45px rgba(14, 165, 233, 0.9), 0 0 90px rgba(59, 130, 246, 0.7);
     transform: scale(0.96);
   }
+
   50% {
     box-shadow: 0 0 80px rgba(56, 189, 248, 1), 0 0 140px rgba(37, 99, 235, 0.85);
     transform: scale(1.09);
   }
+
   100% {
     box-shadow: 0 0 45px rgba(14, 165, 233, 0.9), 0 0 90px rgba(59, 130, 246, 0.7);
     transform: scale(0.96);
@@ -211,18 +263,37 @@
 }
 
 @keyframes soundWaveBar {
-  0%, 100% { height: 8px; }
-  50% { height: 32px; }
+
+  0%,
+  100% {
+    height: 8px;
+  }
+
+  50% {
+    height: 32px;
+  }
 }
 
 @keyframes rippleRing {
-  0% { transform: scale(0.85); opacity: 0.9; }
-  100% { transform: scale(2.4); opacity: 0; }
+  0% {
+    transform: scale(0.85);
+    opacity: 0.9;
+  }
+
+  100% {
+    transform: scale(2.4);
+    opacity: 0;
+  }
 }
 
 @keyframes orbSpinSwirl {
-  0% { transform: rotate(0deg); }
-  100% { transform: rotate(360deg); }
+  0% {
+    transform: rotate(0deg);
+  }
+
+  100% {
+    transform: rotate(360deg);
+  }
 }
 
 .orb-idle {
@@ -242,6 +313,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+
   *,
   *::before,
   *::after {
@@ -257,10 +329,20 @@
     background: #ffffff !important;
     color: #111827 !important;
   }
-  header, nav, aside, button, .no-print, a[href^="#/theory"], #gemini-chat-sidebar {
+
+  header,
+  nav,
+  aside,
+  button,
+  .no-print,
+  a[href^="#/theory"],
+  #gemini-chat-sidebar {
     display: none !important;
   }
-  .card, .rounded-3xl, .rounded-2xl {
+
+  .card,
+  .rounded-3xl,
+  .rounded-2xl {
     box-shadow: none !important;
     border: 1px solid #cbd5e1 !important;
     break-inside: avoid;

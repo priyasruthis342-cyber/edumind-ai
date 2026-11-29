@@ -1,23 +1,13 @@
 import { supabase } from '@/lib/supabase';
 import type { LanguageCode } from '@/types';
-
-const MAX_SPEECH_CHUNK = 200;
+import { applyPronunciationDict } from '@/lib/pronunciationDict';
 
 function sentenceChunks(text: string): string[] {
-  const sentences = text.split(/(?<=[.!?])\s+/);
-  const chunks: string[] = [];
-  let current = '';
-  for (const sentence of sentences) {
-    const candidate = current ? `${current} ${sentence}` : sentence;
-    if (candidate.length > MAX_SPEECH_CHUNK && current) {
-      chunks.push(current);
-      current = sentence;
-    } else {
-      current = candidate;
-    }
-  }
-  if (current) chunks.push(current);
-  return chunks;
+  // Clean using the editable pronunciation dictionary and math cleaners
+  const cleaned = applyPronunciationDict(text);
+  // Split into individual clean single-sentence chunks for natural flow without hesitation
+  const sentences = cleaned.split(/(?<=[.!?\n])\s+/).map((s) => s.trim()).filter((s) => s.length > 0);
+  return sentences.length > 0 ? sentences : [cleaned];
 }
 
 export function findVoice(speechTag: string): SpeechSynthesisVoice | null {
@@ -121,4 +111,29 @@ export async function translateForAudio(text: string, target: LanguageCode): Pro
   if (error) throw new Error(error.message);
   if (!data?.translated) throw new Error(data?.error ?? 'Translation returned no text');
   return data.translated;
+}
+
+export function cleanTeacherSpeechForClassroom(text: string): string {
+  if (!text || typeof text !== 'string') return text;
+  return text
+    .replace(/சமன்பாட்டின்/g, 'equation-ல')
+    .replace(/சமன்பாட்டில்/g, 'equation-ல')
+    .replace(/சமன்பாட்டுக்கு/g, 'equation-க்கு')
+    .replace(/சமன்பாடு/g, 'equation')
+    .replace(/சமன்பாடுகள்/g, 'equations')
+    .replace(/வகுப்பாடு/g, 'divide')
+    .replace(/வகுக்கிறோம்/g, 'divide பண்றோம்')
+    .replace(/வகுத்தல்/g, 'divide')
+    .replace(/கழிக்கிறோம்/g, 'subtract பண்றோம்')
+    .replace(/கழித்தல்/g, 'subtract')
+    .replace(/கூட்டுகிறோம்/g, 'add பண்றோம்')
+    .replace(/கூட்டல்/g, 'add')
+    .replace(/பெருக்குகிறோம்/g, 'multiply பண்றோம்')
+    .replace(/பெருக்கல்/g, 'multiply')
+    .replace(/சூத்திரம்/g, 'formula')
+    .replace(/சூத்திரத்தில்/g, 'formula-ல')
+    .replace(/படிநிலைகள்/g, 'steps')
+    .replace(/படிநிலை/g, 'step')
+    .replace(/விடை/g, 'answer')
+    .replace(/மதிப்பு/g, 'value');
 }

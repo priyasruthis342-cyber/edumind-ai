@@ -24,6 +24,7 @@ import {
   type MathSolveStep
 } from '@/lib/geminiApi';
 import { teacherAudio } from '@/lib/teacherAudio';
+import { cleanTeacherSpeechForClassroom } from '@/lib/speech';
 import { TeacherCharacter } from './TeacherCharacter';
 
 interface MathWhiteboardProps {
@@ -119,6 +120,15 @@ export function MathWhiteboard({
   // 'finalAnswer' -> Final verified boxed answer. Asks "Did you understand full solution?". WAITS.
   const [phase, setPhase] = useState<'question' | 'step' | 'finalAnswer'>('question');
   const [currentStepIndex, setCurrentStepIndex] = useState<number>(0);
+  const [maxStepReached, setMaxStepReached] = useState<number>(0);
+
+  useEffect(() => {
+    if (phase === 'step') {
+      setMaxStepReached((prev) => Math.max(prev, currentStepIndex));
+    } else if (phase === 'finalAnswer') {
+      setMaxStepReached(steps.length);
+    }
+  }, [phase, currentStepIndex, steps.length]);
 
   // Editable steps state so "Explain again" can replace a step with a simpler version
   const [steps, setSteps] = useState<MathSolveStep[]>(lesson.steps || []);
@@ -718,18 +728,18 @@ export function MathWhiteboard({
 
                 {/* 2. Cumulative Steps List (Accumulating without erasing) */}
                 {steps.map((step, idx) => {
-                  const isStepActive = phase === 'step' && currentStepIndex === idx;
-                  const isStepPassed = (phase === 'step' && currentStepIndex > idx) || phase === 'finalAnswer';
+                  // Show steps that have been reached so far; never erase on Previous/Next
+                  if (idx > maxStepReached && phase === 'question') return null;
 
-                  // Hide future steps that haven't been reached yet
-                  if (!isStepActive && !isStepPassed && phase === 'question') return null;
+                  const isStepActive = phase === 'step' && currentStepIndex === idx;
+                  const isStepPassed = (phase === 'step' && currentStepIndex > idx) || phase === 'finalAnswer' || idx <= maxStepReached;
 
                   return (
                     <div
                       key={idx}
                       className={`p-2.5 rounded-xl border transition-all ${
                         isStepActive
-                          ? 'bg-amber-100/90 border-2 border-amber-400 shadow-xs'
+                          ? 'bg-amber-100/95 border-2 border-amber-400 shadow-xs'
                           : isStepPassed
                           ? 'bg-white/80 border-amber-200/70'
                           : 'bg-stone-50/60 border-stone-200 opacity-60'

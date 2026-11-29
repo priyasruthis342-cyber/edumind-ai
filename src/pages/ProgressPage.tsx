@@ -60,54 +60,159 @@ async function loadProgress(): Promise<ProgressData> {
 }
 
 // Department / Class Syllabus Recommendations
-const CURRICULUM_RECOMMENDATIONS: Record<string, { en: string; ta: string; topics: { en: string; ta: string; marks: string }[] }> = {
-  '12th_maths': {
-    en: '12th Standard - Mathematics',
-    ta: '12-ஆம் வகுப்பு - கணிதவியல்',
+const CURRICULUM_RECOMMENDATIONS: Record<string, { en: string; ta: string; topics: { en: string; ta: string; marks: string; unit: string }[] }> = {
+  '10th_std': {
+    en: '10th Standard (SSLC) - State Board & CBSE',
+    ta: '10-ஆம் வகுப்பு (SSLC) - மாநிலப் பாடத்திட்டம் & CBSE',
     topics: [
-      { en: 'Applications of Matrices and Determinants (Rank & Inverse)', ta: 'அணிகள் மற்றும் அணிக்கோவைகளின் பயன்பாடுகள் (தரம் & நேர்மாறு)', marks: '8 Marks' },
-      { en: 'Complex Numbers (Euler Form & Demoivre Theorem)', ta: 'கலப்பு எண்கள் (ஆய்லர் வடிவம் & டி மாய்வரின் தேற்றம்)', marks: '5 Marks' },
-      { en: 'Theory of Equations (Roots and Polynomials)', ta: 'சமன்பாட்டியல் (மூலங்கள் & பல்லுறுப்புக் கோவை)', marks: '5 Marks' },
-      { en: 'Vector Algebra (Scalar and Vector Triple Products)', ta: 'வெக்டர் இயற்கணிதம் (முப்பெருக்கம் & தளங்கள்)', marks: '8 Marks' },
-      { en: 'Applications of Differential Calculus (Maxima & Minima)', ta: 'வகை நுண்கணிதத்தின் பயன்பாடுகள் (மீப்பெரு & மீச்சிறு மதிப்புகள்)', marks: '8 Marks' },
+      { unit: 'Unit 1: Relations & Functions', en: 'Ordered Pairs, Cartesian Products and Function Types (2-Mark Definitions)', ta: 'வரிசைச் சோடிகள், கார்டீசியன் பெருக்கல் & சார்புகள் (2-மதிப்பெண் வரையறைகள்)', marks: '2 Marks' },
+      { unit: 'Unit 2: Numbers & Sequences', en: 'Euclid Division Lemma & Arithmetic Progression Sum to n Terms (8-Mark Working)', ta: 'யூக்ளிடின் வகுத்தல் முறை & கூட்டுத்தொடர் n உறுப்புகளின் கூடுதல் (8-மதிப்பெண் தீர்வு)', marks: '8 Marks' },
+      { unit: 'Unit 3: Algebra & Quadratic Graphs', en: 'Solving Quadratic Equations by Factorization & Formula Method (8-Mark Proof)', ta: 'இருபடிச் சமன்பாடுகளைக் காரணிப்படுத்துதல் & சூத்திர முறை (8-மதிப்பெண் தீர்வு)', marks: '8 Marks' },
+      { unit: 'Unit 4: Geometry & Theorems', en: 'Basic Proportionality (Thales) Theorem and Angle Bisector Theorem (12-Mark Master Proof)', ta: 'தேல்ஸ் தேற்றம் மற்றும் கோண இருசமவெட்டி தேற்றம் (12-மதிப்பெண் முதன்மைத் தேற்றம்)', marks: '12 Marks' },
+      { unit: 'Unit 5: Trigonometry & Heights', en: 'Angle of Elevation and Depression Practical Problems (12-Mark University/Board Essay)', ta: 'ஏற்றக் கோணம் மற்றும் இறக்கக் கோணம் பயன்பாட்டுக் கணக்குகள் (12-மதிப்பெண் முதன்மைக் கட்டுரை)', marks: '12 Marks' },
     ]
   },
-  '10th_maths': {
-    en: '10th Standard (SSLC) - Mathematics',
-    ta: '10-ஆம் வகுப்பு (SSLC) - கணிதம்',
+  '12th_science': {
+    en: '12th Standard - Science (Physics, Chemistry, Maths, Bio)',
+    ta: '12-ஆம் வகுப்பு - அறிவியல் பிரிவு (இயற்பியல், வேதியியல், கணிதம்)',
     topics: [
-      { en: 'Relations and Functions (Cartesian Product & Composition)', ta: 'உறவுகளும் சார்புகளும் (கார்ட்டீசியன் பெருக்கல் & சார்புகளின் சேர்ப்பு)', marks: '5 Marks' },
-      { en: 'Numbers and Sequences (Arithmetic & Geometric Progressions)', ta: 'எண்களும் தொடர்வரிசைகளும் (கூட்டுத் தொடர் & பெருக்குத் தொடர்)', marks: '5 Marks' },
-      { en: 'Algebra (Simultaneous Linear Equations & Quadratic Graphs)', ta: 'இயற்கணிதம் (ஒருங்கமை சமன்பாடுகள் & வரைபடங்கள்)', marks: '8 Marks' },
-      { en: 'Coordinate Geometry (Area of Triangle & Equation of Straight Line)', ta: 'ஆயத்தொலை வடிவியல் (முக்கோணத்தின் பரப்பு & நேர்க்கோடு)', marks: '5 Marks' },
+      { unit: 'Unit 1: Electrostatics & Fields', en: 'Coulomb Law, Electric Dipole & Gauss Law Applications (2 & 8-Mark Core Notes)', ta: 'கூலும் விதி, மின் இருமுனை & காஸ் விதியின் பயன்பாடுகள் (2 & 8-மதிப்பெண் குறிப்புகள்)', marks: '8 Marks' },
+      { unit: 'Unit 2: Current Electricity', en: 'Kirchhoff Laws, Wheatstone Bridge Condition & Meter Bridge (8-Mark Working)', ta: 'கிர்காஃப் விதிகள், வீட்ஸ்டோன் சமனச்சுற்று & மீட்டர் சமனச்சுற்று (8-மதிப்பெண் தீர்வு)', marks: '8 Marks' },
+      { unit: 'Unit 3: Chemical Kinetics', en: 'Integrated Rate Equation for First Order Reactions and Arrhenius Equation (8-Mark Proof)', ta: 'முதல் வகை வினைகளின் தொகைப்படுத்தப்பட்ட சமன்பாடு & அர்ஹீனியஸ் சமன்பாடு', marks: '8 Marks' },
+      { unit: 'Unit 4: Applications of Matrices', en: 'Rank of a Matrix, Gauss Elimination and Inverse Matrix Derivations (12-Mark Master Essay)', ta: 'அணியின் தரம், காஸ் நீக்கல் முறை & நேர்மாறு அணி வருவித்தல் (12-மதிப்பெண் முதன்மைக் கட்டுரை)', marks: '12 Marks' },
+      { unit: 'Unit 5: Wave Optics & Interference', en: 'Young Double Slit Experiment, Fringe Width Derivation & Diffraction (12-Mark Master Essay)', ta: 'யங் இரட்டைப் பிளவு சோதனை, பட்டை அகலம் வருவித்தல் & விளிம்பு விளைவு (12-மதிப்பெண் கட்டுரை)', marks: '12 Marks' },
+    ]
+  },
+  '12th_commerce': {
+    en: '12th Standard - Commerce, Accountancy & Economics',
+    ta: '12-ஆம் வகுப்பு - வணிகவியல், கணக்குப்பதிவியல் & பொருளியல்',
+    topics: [
+      { unit: 'Unit 1: Principles of Management', en: 'Taylor Scientific Management & Fayol 14 Principles (2-Mark Definitions)', ta: 'டெய்லரின் அறிவியல் மேலாண்மை & ஃபேயாலின் 14 கோட்பாடுகள் (2-மதிப்பெண் வரையறை)', marks: '2 Marks' },
+      { unit: 'Unit 2: Financial Markets', en: 'Capital Market vs Money Market Instruments and Functions of SEBI (8-Mark Structured Answer)', ta: 'மூலதனச் சந்தை vs பணச் சந்தை & செபியின் (SEBI) முக்கிய பணிகள் (8-மதிப்பெண் விடை)', marks: '8 Marks' },
+      { unit: 'Unit 3: Partnership Accounts', en: 'Admission of a Partner, Revaluation of Assets & Goodwill Treatment (8-Mark Working)', ta: 'கூட்டாளி சேர்ப்பு, சொத்துக்கள் மறுமதிப்பீடு & நற்பெயர் சரிக்கட்டுதல் (8-மதிப்பெண் கணக்கு)', marks: '8 Marks' },
+      { unit: 'Unit 4: National Income Accounting', en: 'Methods of Calculating National Income and Difficulties in Measurement (12-Mark Master Essay)', ta: 'தேசிய வருமானத்தை கணக்கிடும் முறைகள் & அளவிடுவதில் உள்ள சிக்கல்கள் (12-மதிப்பெண் கட்டுரை)', marks: '12 Marks' },
+      { unit: 'Unit 5: Company Accounts', en: 'Issue of Shares at Par, Premium & Forfeiture with Journal Entries (12-Mark Master Essay)', ta: 'பங்குகள் வெளியீடு, முனைமம் & பங்கு பறிமுதல் குறிப்பேட்டுப் பதிவுகள் (12-மதிப்பெண் கட்டுரை)', marks: '12 Marks' },
     ]
   },
   'be_cse': {
-    en: 'B.E. Computer Science & Engineering',
-    ta: 'B.E. கணினி அறிவியல் & பொறியியல்',
+    en: 'B.E. Computer Science & Engineering (CSE)',
+    ta: 'B.E. கணினி அறிவியல் & பொறியியல் (CSE)',
     topics: [
-      { en: 'Data Structures: AVL Trees, Red-Black Trees, and Hash Tables', ta: 'தரவு கட்டமைப்புகள்: AVL மரங்கள், சிவப்பு-கருப்பு மரங்கள் மற்றும் ஹேஷிங்', marks: '12 Marks' },
-      { en: 'Operating Systems: Virtual Memory, Paging, and Page Replacement Algorithms', ta: 'இயக்க முறைமைகள்: விர்ச்சுவல் நினைவகம் மற்றும் பக்க மாற்ற அல்காரிதங்கள்', marks: '12 Marks' },
-      { en: 'Database Management: B+ Tree Indexing & ACID Transactions', ta: 'டேட்டாபேஸ் மேலாண்மை: B+ ட்ரீ இண்டெக்ஸிங் மற்றும் ACID பரிவர்த்தனைகள்', marks: '12 Marks' },
-      { en: 'Design & Analysis of Algorithms: Dynamic Programming (0/1 Knapsack)', ta: 'அல்காரிதங்களின் வடிவமைப்பு: டைனமிக் புரோகிராமிங் (0/1 நாப்சேக்)', marks: '12 Marks' },
+      { unit: 'Unit 1: Data Structures', en: 'Asymptotic Analysis & Big-O Notation (2-Mark Definitions & Core Concepts)', ta: 'அசிம்ப்டோடிக் பகுப்பாய்வு & Big-O குறியீடு (2-மதிப்பெண் வரையறைகள்)', marks: '2 Marks' },
+      { unit: 'Unit 2: Tree Architectures', en: 'AVL Tree Self-Balancing Rotations and B+ Tree Indexing (8-Mark Structured Answer)', ta: 'AVL மர சுழற்சிகள் மற்றும் B+ ட்ரீ குறியீட்டு கட்டமைப்பு (8-மதிப்பெண் விடை)', marks: '8 Marks' },
+      { unit: 'Unit 3: Operating Systems', en: 'Virtual Memory, Multi-Level Paging & Page Replacement Algorithms (8-Mark Mechanism)', ta: 'விர்ச்சுவல் நினைவகம் & பக்க மாற்ற அல்காரிதங்கள் (8-மதிப்பெண் கட்டமைப்பு)', marks: '8 Marks' },
+      { unit: 'Unit 4: Database Systems', en: 'ACID Properties, Multi-Granular Concurrency Control & 2PL (12-Mark Master Essay)', ta: 'ACID பண்புகள், டிரான்சாக்ஷன் ஒத்திசைவு & 2PL புரோட்டோகால் (12-மதிப்பெண் கட்டுரை)', marks: '12 Marks' },
+      { unit: 'Unit 5: Algorithm Design', en: 'Dynamic Programming vs Greedy: Knapsack & Dijkstra Shortest Path (12-Mark Master Essay)', ta: 'டைனமிக் புரோகிராமிங் vs கிரீடி வழிமுறை: நாப்சேக் & டைக்ஸ்ட்ரா (12-மதிப்பெண் கட்டுரை)', marks: '12 Marks' },
+    ]
+  },
+  'be_it': {
+    en: 'B.Tech Information Technology (IT)',
+    ta: 'B.Tech தகவல் தொழில்நுட்பம் (IT)',
+    topics: [
+      { unit: 'Unit 1: Web Technologies', en: 'RESTful API Architecture, HTTP Status Codes & JWT Auth (2-Mark Definitions)', ta: 'RESTful API கட்டமைப்பு, HTTP குறியீடுகள் & JWT அங்கீகாரம் (2-மதிப்பெண் வரையறை)', marks: '2 Marks' },
+      { unit: 'Unit 2: Computer Networks', en: 'TCP 3-Way Handshake, Flow Control & Congestion Avoidance (8-Mark Mechanism)', ta: 'TCP 3-வழி இணைப்பு, ஃப்ளோ கட்டுப்பாடு & நெரிசல் தவிர்ப்பு (8-மதிப்பெண் விடை)', marks: '8 Marks' },
+      { unit: 'Unit 3: Software Engineering', en: 'Agile Scrum Methodology, Sprint Cycles & CI/CD Pipelines (8-Mark Structured Answer)', ta: 'அஜைல் ஸ்க்ரம் வழிமுறை, ஸ்பிரிண்ட் & CI/CD பைப்லைன் (8-மதிப்பெண் விடை)', marks: '8 Marks' },
+      { unit: 'Unit 4: Cloud Computing', en: 'Virtualization Architecture, Hypervisors & AWS Core Services (12-Mark Master Essay)', ta: 'விர்ச்சுவலைசேஷன் கட்டமைப்பு, ஹைப்பர்வைசர்கள் & கிளவுட் (12-மதிப்பெண் கட்டுரை)', marks: '12 Marks' },
+      { unit: 'Unit 5: Network Security', en: 'RSA Public-Key Cryptography, AES Encryption & SHA-256 Hashing (12-Mark Master Essay)', ta: 'RSA கிரிப்டோகிராபி, AES குறியாக்கம் & SHA-256 ஹாஷிங் (12-மதிப்பெண் கட்டுரை)', marks: '12 Marks' },
+    ]
+  },
+  'be_aids': {
+    en: 'B.Tech Artificial Intelligence & Data Science (AI & DS)',
+    ta: 'B.Tech செயற்கை நுண்ணறிவு & தரவு அறிவியல் (AI & DS)',
+    topics: [
+      { unit: 'Unit 1: AI Search Strategies', en: 'A* Search, Heuristic Admissibility & Alpha-Beta Pruning (2 & 8-Mark Proofs)', ta: 'A* தேடல் முறை, ஹியூரிஸ்டிக் ஏற்புடைமை & ஆல்பா-பீட்டா கத்தரிப்பு (8-மதிப்பெண் தீர்வு)', marks: '8 Marks' },
+      { unit: 'Unit 2: Supervised Learning', en: 'Gradient Descent Optimization, Linear & Logistic Regression (8-Mark Derivation)', ta: 'கிரேடியன்ட் இறங்கு முறை, லீனியர் & லாஜிஸ்டிக் பின்னடைவு (8-மதிப்பெண் கணக்கு)', marks: '8 Marks' },
+      { unit: 'Unit 3: Deep Neural Networks', en: 'Backpropagation Algorithm, Activation Functions & Dropout (8-Mark Architecture)', ta: 'பின்புற பரவல் அல்காரிதம், ஆக்டிவேஷன் & டிராப்அவுட் (8-மதிப்பெண் கட்டமைப்பு)', marks: '8 Marks' },
+      { unit: 'Unit 4: Natural Language Processing', en: 'Transformer Architecture, Self-Attention Mechanism & BERT (12-Mark Master Essay)', ta: 'டிரான்ஸ்பார்மர் கட்டமைப்பு, சுய-கவனம் & BERT மொழி மாதிரி (12-மதிப்பெண் கட்டுரை)', marks: '12 Marks' },
+      { unit: 'Unit 5: Big Data & Spark', en: 'MapReduce Distributed Engine, Resilient Distributed Datasets (12-Mark Master Essay)', ta: 'மேப்ரெடியூஸ் விநியோகிக்கப்பட்ட கட்டமைப்பு & ஸ்பார்க் RDD (12-மதிப்பெண் கட்டுரை)', marks: '12 Marks' },
+    ]
+  },
+  'be_ece': {
+    en: 'B.E. Electronics & Communication Engineering (ECE)',
+    ta: 'B.E. மின்னணுவியல் & தொடர்பியல் பொறியியல் (ECE)',
+    topics: [
+      { unit: 'Unit 1: Semiconductor Devices', en: 'PN Junction Diode, Zener Breakdown & MOSFET Operation (2-Mark Definitions)', ta: 'PN சந்தி டையோடு, ஜீனர் முறிவு & MOSFET செயல்முறை (2-மதிப்பெண் வரையறை)', marks: '2 Marks' },
+      { unit: 'Unit 2: Signals & Systems', en: 'Fourier Transform, Convolution Integral & Stability Criteria (8-Mark Mathematical Derivation)', ta: 'ஃபூரியர் உருமாற்றம், கன்வல்யூஷன் & நிலைப்புத்தன்மை (8-மதிப்பெண் தீர்வு)', marks: '8 Marks' },
+      { unit: 'Unit 3: Digital Signal Processing', en: 'Radix-2 FFT Butterfly Algorithms and IIR/FIR Filter Design (8-Mark Structured Answer)', ta: 'ரேடிக்ஸ்-2 FFT பட்டர்பிளை அல்காரிதம் & டிஜிட்டல் ஃபில்டர்கள் (8-மதிப்பெண் விடை)', marks: '8 Marks' },
+      { unit: 'Unit 4: Analog & Digital Comm.', en: 'Quadrature Phase Shift Keying (QPSK) & Constellation Mapping (12-Mark Master Essay)', ta: 'QPSK பண்பேற்றம் & சிக்னல் வரைபடம் (12-மதிப்பெண் முதன்மைக் கட்டுரை)', marks: '12 Marks' },
+      { unit: 'Unit 5: VLSI Design & CMOS', en: 'CMOS Inverter Transfer Characteristics & Stick Diagrams (12-Mark Master Essay)', ta: 'CMOS இன்வெர்ட்டர் சிறப்பியல்பு & ஸ்டிக் வரைபடங்கள் (12-மதிப்பெண் கட்டுரை)', marks: '12 Marks' },
+    ]
+  },
+  'be_eee': {
+    en: 'B.E. Electrical & Electronics Engineering (EEE)',
+    ta: 'B.E. மின் & மின்னணுப் பொறியியல் (EEE)',
+    topics: [
+      { unit: 'Unit 1: Electric Circuits', en: 'Thevenin, Norton & Maximum Power Transfer Theorems (2 & 8-Mark Solved Problems)', ta: 'தெவனினின் தேற்றம், நார்ட்டன் & உச்ச சக்தி பரிமாற்ற தேற்றம் (8-மதிப்பெண் தீர்வு)', marks: '8 Marks' },
+      { unit: 'Unit 2: Electrical Machines', en: 'Transformer Equivalent Circuit, Copper & Iron Losses Testing (8-Mark Mechanism)', ta: 'மின்மாற்றியின் சமான மின்சுற்று & இழப்பு சோதனைகள் (8-மதிப்பெண் கட்டமைப்பு)', marks: '8 Marks' },
+      { unit: 'Unit 3: Power Electronics', en: 'SCR Working Characteristics, Buck-Boost Chopper Operations (8-Mark Structured Answer)', ta: 'SCR செயல்பாடு & பக்-பூஸ்ட் சாப்பர் சுற்றுகள் (8-மதிப்பெண் விடை)', marks: '8 Marks' },
+      { unit: 'Unit 4: Power Systems Analysis', en: 'Newton-Raphson Load Flow Analysis & Bus Admittance Matrix (12-Mark Master Essay)', ta: 'நியூட்டன்-ராப்சன் சுமை ஓட்ட பகுப்பாய்வு (12-மதிப்பெண் முதன்மைக் கட்டுரை)', marks: '12 Marks' },
+      { unit: 'Unit 5: Control Systems', en: 'Root Locus Construction & Bode Plot Phase/Gain Margins (12-Mark Master Essay)', ta: 'ரூட் லோகஸ் வரைபடம் & போட் பிளாட் விளிம்பு பகுப்பாய்வு (12-மதிப்பெண் கட்டுரை)', marks: '12 Marks' },
+    ]
+  },
+  'be_mech': {
+    en: 'B.E. Mechanical Engineering',
+    ta: 'B.E. இயந்திரப் பொறியியல் (Mechanical)',
+    topics: [
+      { unit: 'Unit 1: Engineering Thermodynamics', en: 'First & Second Laws, Carnot Engine Thermal Efficiency (2-Mark Definitions)', ta: 'முதல் மற்றும் இரண்டாம் விதிகள், கார்னோ சுழற்சி செயல்திறன் (2-மதிப்பெண் வரையறை)', marks: '2 Marks' },
+      { unit: 'Unit 2: Fluid Mechanics & Machinery', en: 'Bernoulli Equation, Boundary Layer Separation & Pelton Turbine (8-Mark Derivation)', ta: 'பெர்னோலி சமன்பாடு, எல்லை அடுக்கு & பெல்டன் டர்பைன் (8-மதிப்பெண் விடை)', marks: '8 Marks' },
+      { unit: 'Unit 3: Manufacturing Technology', en: 'Orthogonal Metal Cutting, Merchant Circle Force Diagram (8-Mark Working)', ta: 'உலோக வெட்டுதல் கொள்கைகள் & மெர்ச்சன்ட் வட்ட விசை வரைபடம் (8-மதிப்பெண் விடை)', marks: '8 Marks' },
+      { unit: 'Unit 4: Design of Machine Elements', en: 'Fatigue Failure, Soderberg & Goodman Lines for Shaft Design (12-Mark Master Essay)', ta: 'சோர்வு முறிவு, சோடர்பெர்க் & குட்மேன் வரைபட வடிவமைப்பு (12-மதிப்பெண் கட்டுரை)', marks: '12 Marks' },
+      { unit: 'Unit 5: Heat & Mass Transfer', en: 'One-Dimensional Heat Conduction with Internal Heat Generation (12-Mark Master Essay)', ta: 'ஒரு பரிமாண வெப்பக் கடத்தல் சமன்பாடு & வெப்பப் பரிமாற்றி (12-மதிப்பெண் கட்டுரை)', marks: '12 Marks' },
+    ]
+  },
+  'be_civil': {
+    en: 'B.E. Civil Engineering',
+    ta: 'B.E. கட்டடப் பொறியியல் (Civil)',
+    topics: [
+      { unit: 'Unit 1: Strength of Materials', en: 'Shear Force and Bending Moment Diagrams for Simply Supported Beams (8-Mark Derivation)', ta: 'வெட்டு விசை மற்றும் வளைவுத் திருப்புத்திறன் வரைபடங்கள் (8-மதிப்பெண் தீர்வு)', marks: '8 Marks' },
+      { unit: 'Unit 2: Structural Analysis', en: 'Moment Distribution Method and Slope Deflection Equations (8-Mark Working)', ta: 'திருப்புத்திறன் பகிர்வு முறை & சாய்வு விலகல் சமன்பாடுகள் (8-மதிப்பெண் விடை)', marks: '8 Marks' },
+      { unit: 'Unit 3: Soil Mechanics', en: 'Terzaghi One-Dimensional Consolidation Theory & Direct Shear Test (8-Mark Mechanism)', ta: 'டெர்சாகி ஒரு பரிமாண ஒருங்கிணைப்பு கோட்பாடு (8-மதிப்பெண் கட்டமைப்பு)', marks: '8 Marks' },
+      { unit: 'Unit 4: Reinforced Concrete Design', en: 'Design of Singly & Doubly Reinforced Rectangular Beams (12-Mark Master Essay)', ta: 'ஒற்றை மற்றும் இரட்டை வலுவூட்டப்பட்ட செவ்வக உத்திர வடிவமைப்பு (12-மதிப்பெண் கட்டுரை)', marks: '12 Marks' },
+      { unit: 'Unit 5: Environmental Engineering', en: 'Activated Sludge Process for Wastewater Treatment & BOD Kinetics (12-Mark Master Essay)', ta: 'கழிவுநீர் சுத்திகரிப்பு & உயிரியல் ஆக்ஸிஜன் தேவை (BOD) (12-மதிப்பெண் கட்டுரை)', marks: '12 Marks' },
     ]
   },
   'bsc_maths': {
     en: 'B.Sc. Mathematics',
     ta: 'B.Sc. கணிதவியல்',
     topics: [
-      { en: 'Real Analysis: Cauchy Sequences, Compactness & Heine-Borel Theorem', ta: 'மெய் பகுப்பாய்வு: கோஷி தொடர்வரிசைகள் மற்றும் ஹெய்ன்-போரல் தேற்றம்', marks: '12 Marks' },
-      { en: 'Abstract Algebra: Normal Subgroups, Quotient Groups & Homomorphism', ta: 'இயற்கணிதம்: இயல்நிலை உட்குழுக்கள் மற்றும் ஓரினவடிவமைவு', marks: '12 Marks' },
-      { en: 'Differential Equations: Laplace Transforms & Second Order PDE', ta: 'வகைக்கெழு சமன்பாடுகள்: லாப்லாஸ் உருமாற்றங்கள் & PDE', marks: '12 Marks' },
+      { unit: 'Unit 1: Real Analysis', en: 'Cauchy Sequences, Metric Spaces & Heine-Borel Theorem (2 & 8-Mark Proofs)', ta: 'கோஷி தொடர்வரிசைகள், மெட்ரிக் வெளிகள் & ஹெய்னே-போரல் தேற்றம் (8-மதிப்பெண் தீர்வு)', marks: '8 Marks' },
+      { unit: 'Unit 2: Abstract Algebra', en: 'Normal Subgroups, Lagrange Theorem & First Isomorphism Theorem (8-Mark Proof)', ta: 'இயல்நிலை உட்குழுக்கள், லாக்ராஞ்சி தேற்றம் & சமஉருவமைவு (8-மதிப்பெண் தேற்றம்)', marks: '8 Marks' },
+      { unit: 'Unit 3: Differential Equations', en: 'Second Order Linear ODE with Variable Coefficients & Frobenius Method (8-Mark Working)', ta: 'மாறும் கெழுக்கள் கொண்ட இரண்டாம் நிலை வகைக்கெழு சமன்பாடு (8-மதிப்பெண் தீர்வு)', marks: '8 Marks' },
+      { unit: 'Unit 4: Complex Analysis', en: 'Cauchy Integral Formula, Residue Theorem & Contour Integration (12-Mark Master Essay)', ta: 'கோஷி தொகையீட்டு சூத்திரம் & எச்ச தேற்றம் வழியே தொகையீடு (12-மதிப்பெண் கட்டுரை)', marks: '12 Marks' },
+      { unit: 'Unit 5: Operations Research', en: 'Simplex Method for Linear Programming & Dual Simplex Algorithm (12-Mark Master Essay)', ta: 'லீனியர் புரோகிராமிங் சிம்ப்ளக்ஸ் முறை & இருமை சிம்ப்ளக்ஸ் (12-மதிப்பெண் கட்டுரை)', marks: '12 Marks' },
     ]
   },
-  'arts_commerce': {
-    en: 'B.Com / General Commerce & Finance',
-    ta: 'B.Com / வணிகவியல் & நிதி மேலாண்மை',
+  'bcom': {
+    en: 'B.Com / Accounting & Corporate Finance',
+    ta: 'B.Com / கணக்கியல் & பெருநிறுவன நிதி',
     topics: [
-      { en: 'Financial Accounting: Partnership Final Accounts & Goodwill Valuation', ta: 'நிதி கணக்கியல்: கூட்டாண்மை இறுதி கணக்குகள் & நற்பெயர் மதிப்பீடு', marks: '12 Marks' },
-      { en: 'Cost Accounting: Marginal Costing, Break-Even Analysis & PV Ratio', ta: 'அடக்கவிலை கணக்கியல்: இறுதிநிலை அடக்கவிலை & பிரேக்-ஈவன் பகுப்பாய்வு', marks: '12 Marks' },
-      { en: 'Income Tax Law: Salaries, Capital Gains & Deductions under 80C', ta: 'வருமான வரிச் சட்டம்: சம்பள வருமானம், மூலதன ஆதாயங்கள் & பிரிவு 80C', marks: '12 Marks' },
+      { unit: 'Unit 1: Financial Accounting', en: 'Bank Reconciliation Statement & Depreciation Accounting (2-Mark Definitions)', ta: 'வங்கிச் சரி கட்டும் பட்டியல் & தேய்மானக் கணக்கியல் (2-மதிப்பெண் வரையறைகள்)', marks: '2 Marks' },
+      { unit: 'Unit 2: Corporate Accounting', en: 'Amalgamation, Absorption and External Reconstruction of Companies (8-Mark Working)', ta: 'நிறுவனங்களின் இணைத்தல், உட்கவர்தல் & மறுசீரமைப்பு (8-மதிப்பெண் தீர்வு)', marks: '8 Marks' },
+      { unit: 'Unit 3: Cost Accounting', en: 'Marginal Costing, Break-Even Charts & PV Ratio Optimization (8-Mark Structured Answer)', ta: 'இறுதிநிலை அடக்கவிலை & பிரேக்-ஈவன் வரைபடப் பகுப்பாய்வு (8-மதிப்பெண் விடை)', marks: '8 Marks' },
+      { unit: 'Unit 4: Direct Taxation', en: 'Assessment of Individual Income, Deductions u/s 80C to 80U (12-Mark Master Essay)', ta: 'தனிநபர் வருமான வரி மதிப்பீடு & பிரிவு 80C முதல் 80U கழிவுகள் (12-மதிப்பெண் கட்டுரை)', marks: '12 Marks' },
+      { unit: 'Unit 5: Auditing Standards', en: 'Internal Control, Vouching of Cash Transactions & Audit Report (12-Mark Master Essay)', ta: 'உள்தணிக்கை கட்டுப்பாடு, சான்றாய்வு & தணிக்கையாளர் அறிக்கை (12-மதிப்பெண் கட்டுரை)', marks: '12 Marks' },
+    ]
+  },
+  'medical_neet': {
+    en: 'MBBS / NEET Medical Sciences',
+    ta: 'MBBS / NEET மருத்துவ அறிவியல்',
+    topics: [
+      { unit: 'Unit 1: Human Physiology', en: 'Cardiac Cycle, ECG Waveforms & Cardiac Output Regulation (2 & 8-Mark High-Yield)', ta: 'இதய சுழற்சி, ECG அலைவடிவங்கள் & இதய வெளியீடு ஒழுங்குமுறை (8-மதிப்பெண் விடை)', marks: '8 Marks' },
+      { unit: 'Unit 2: Cell Biology & Genetics', en: 'Mendelian Dihybrid Cross, Chromosomal Aberrations & DNA Replication (8-Mark Mechanism)', ta: 'மெண்டலின் இருபண்புக் கலப்பு & DNA இரட்டிப்பாதல் வழிமுறை (8-மதிப்பெண் விடை)', marks: '8 Marks' },
+      { unit: 'Unit 3: Organic Biochemistry', en: 'Glycolysis, Krebs (TCA) Cycle & Oxidative Phosphorylation Yield (8-Mark Energetics)', ta: 'கிளைக்காலிசிஸ், கிரெப்ஸ் சுழற்சி & ATP உற்பத்தி சமன்பாடு (8-மதிப்பெண் தீர்வு)', marks: '8 Marks' },
+      { unit: 'Unit 4: Human Reproduction', en: 'Spermatogenesis vs Oogenesis, Hormonal Feedback & Embryonic Layers (12-Mark Master Essay)', ta: 'விந்தணுவாக்கம் vs அண்ட அணுவாக்கம் & ஹார்மோன் கட்டுப்பாடு (12-மதிப்பெண் கட்டுரை)', marks: '12 Marks' },
+      { unit: 'Unit 5: Immunology & Diseases', en: 'Cell-Mediated vs Humoral Immunity, Antibody (IgG/IgM) Structure (12-Mark Master Essay)', ta: 'செல் வழி vs திரவ வழி நோய் எதிர்ப்பு & ஆன்டிபாடி கட்டமைப்பு (12-மதிப்பெண் கட்டுரை)', marks: '12 Marks' },
+    ]
+  },
+  'tnpsc_group': {
+    en: 'TNPSC Group 1, 2, 4 (General Studies & Tamil)',
+    ta: 'TNPSC குரூப் 1, 2, 4 (பொது அறிவு & பொதுத் தமிழ்)',
+    topics: [
+      { unit: 'Unit 1: Indian Polity & Constitution', en: 'Preamble, Fundamental Rights (Articles 14-32) & Directive Principles (8-Mark Notes)', ta: 'முகப்புரை, அடிப்படை உரிமைகள் (சரத்து 14-32) & அரசு வழிகாட்டு நெறிமுறைகள்', marks: '8 Marks' },
+      { unit: 'Unit 2: History & Culture of Tamil Nadu', en: 'Sangam Literature, Temple Architecture & Self-Respect Movement (8-Mark Structured Answer)', ta: 'சங்க இலக்கியம், திராவிட கோயில் கட்டடக் கலை & சுயமரியாதை இயக்கம்', marks: '8 Marks' },
+      { unit: 'Unit 3: Indian National Movement', en: '1857 Sepoy Mutiny, Non-Cooperation Movement & Quit India Phase (8-Mark High-Yield)', ta: '1857 பெரும் புரட்சி, ஒத்துழையாமை இயக்கம் & வெள்ளையனே வெளியேறு இயக்கம்', marks: '8 Marks' },
+      { unit: 'Unit 4: Development Administration', en: 'Social Welfare Schemes of Tamil Nadu Government & E-Governance (12-Mark Master Essay)', ta: 'தமிழ்நாடு அரசின் சமூக நலத்திட்டங்கள் & மின்னாளுகை (E-Governance) (12-மதிப்பெண் கட்டுரை)', marks: '12 Marks' },
+      { unit: 'Unit 5: Aptitude & Mental Ability', en: 'LCM & HCF, Ratio & Proportion, Compound Interest and Time & Work (12-Mark Master Essay)', ta: 'மீ.சி.ம & மீ.பொ.வ, விகிதம், கூட்டு வட்டி & காலம் மற்றும் வேலை (12-மதிப்பெண் கட்டுரை)', marks: '12 Marks' },
     ]
   }
 };
@@ -508,33 +613,35 @@ export function ProgressPage() {
       </div>
 
       {/* ── SECTION 2: WHAT TO STUDY NEXT (BASED ON SELECTED DEPARTMENT / CLASS) ── */}
-      <section className="card p-6 space-y-5 dark:bg-slate-800 dark:border-slate-700 border-2 border-indigo-200/80 dark:border-indigo-800">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="space-y-1">
-            <h2 className="flex items-center gap-2 text-lg sm:text-xl font-black text-indigo-950 dark:text-indigo-200">
-              <Compass className="h-6 w-6 text-indigo-600 dark:text-indigo-400" />
-              {language === 'ta' ? 'அடுத்து என்ன படிக்க வேண்டும்? (பரிந்துரைக்கப்பட்ட பாடங்கள்)' : 'What to Study Next (Curriculum Recommendations)'}
-            </h2>
-            <p className="text-xs text-stone-600 dark:text-slate-400">
+      <section className="rounded-3xl p-6 sm:p-8 bg-white border-2 border-indigo-200/90 shadow-lg space-y-6">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-stone-200 pb-5">
+          <div className="space-y-1.5">
+            <div className="flex items-center gap-2">
+              <Compass className="h-6 w-6 text-indigo-700" />
+              <h2 className="text-xl sm:text-2xl font-black text-[#2A164D]">
+                {language === 'ta' ? 'அடுத்து என்ன படிக்க வேண்டும்?' : 'What to Study Next'}
+              </h2>
+            </div>
+            <p className="text-xs sm:text-sm text-stone-600 font-medium max-w-2xl">
               {language === 'ta'
-                ? 'உங்கள் வகுப்பு / துறையைத் தேர்ந்தெடுத்து, தேர்வில் அதிக மதிப்பெண் பெற்றுத்தரும் முக்கிய பாடங்களை நேரடியாகப் படியுங்கள்.'
-                : 'Select your class/department to view high-yield university & board exam topics recommended next.'}
+                ? 'உங்கள் வகுப்பு / பொறியியல் துறை / போட்டித் தேர்வைத் தேர்ந்தெடுத்து, அதிக மதிப்பெண் பெற்றுத்தரும் முக்கிய பாடப்பிரிவுகளைப் படியுங்கள்.'
+                : 'Select your class or department to view high-yield university & board exam chapters recommended next.'}
             </p>
           </div>
 
           {/* Department / Class Selector Dropdown */}
-          <div className="flex items-center gap-2">
-            <label htmlFor="dept-select" className="text-xs font-bold text-stone-700 dark:text-slate-300">
-              {language === 'ta' ? 'துறை / வகுப்பு:' : 'Class / Dept:'}
+          <div className="flex items-center gap-2 shrink-0">
+            <label htmlFor="dept-select" className="text-xs font-bold text-indigo-950">
+              {language === 'ta' ? 'வகுப்பு / துறை:' : 'Class / Dept:'}
             </label>
             <select
               id="dept-select"
               value={selectedDept}
               onChange={(e) => handleSelectDept(e.target.value)}
-              className="px-3 py-2 rounded-xl text-xs font-bold bg-white dark:bg-slate-700 border border-indigo-300 dark:border-slate-600 text-indigo-950 dark:text-white shadow-xs focus:ring-2 focus:ring-indigo-500 cursor-pointer"
+              className="px-3.5 py-2 rounded-xl text-xs font-extrabold bg-indigo-50/80 border-2 border-indigo-300 text-indigo-950 shadow-xs focus:ring-2 focus:ring-indigo-500 cursor-pointer max-w-[240px] sm:max-w-xs"
             >
               {Object.entries(CURRICULUM_RECOMMENDATIONS).map(([key, item]) => (
-                <option key={key} value={key}>
+                <option key={key} value={key} className="bg-white text-stone-900 font-medium">
                   {language === 'ta' ? item.ta : item.en}
                 </option>
               ))}
@@ -542,33 +649,66 @@ export function ProgressPage() {
           </div>
         </div>
 
-        {/* Recommended Topics Cards */}
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 pt-2">
+        {/* Scanned vs General Syllabus Status Notice */}
+        <div className="flex items-center gap-2 p-3 rounded-2xl bg-gradient-to-r from-teal-50 to-indigo-50 border border-teal-200/80 text-xs font-medium text-teal-950">
+          <Sparkles className="h-4 w-4 text-teal-600 shrink-0" />
+          <span>
+            {data?.scans && data.scans.length > 0
+              ? (language === 'ta'
+                  ? `🎯 உங்கள் பதிவேற்றப்பட்ட பாடத்திட்டம் (${data.scans[0]?.chapter_title || 'பாடம்'}) மற்றும் தேர்வு முன்னுரிமை அடிப்படையில் இப்பரிந்துரைகள் தயார் செய்யப்பட்டுள்ளன.`
+                  : `🎯 Based on your uploaded syllabus (${data.scans[0]?.chapter_title || 'Chapter'}) and exam weightage trends.`)
+              : (language === 'ta'
+                  ? '💡 பொதுவான பரிந்துரை. உங்கள் சொந்த தனிப்பயனாக்கப்பட்ட திட்டத்திற்கு பாடத்திட்டத்தை ஸ்கேன் செய்யவும்.'
+                  : '💡 General recommendation. Scan your syllabus for a personalized exam preparation plan.')}
+          </span>
+          <a
+            href="#/scanner"
+            className="ml-auto text-xs font-bold text-teal-700 hover:text-teal-900 underline shrink-0"
+          >
+            {language === 'ta' ? 'ஸ்கேன் செய்' : 'Scan'}
+          </a>
+        </div>
+
+        {/* Recommended Topics Cards (by Chapter / Topic and Mark Type) */}
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 pt-1">
           {activeCurriculum.topics.map((tItem, idx) => (
             <div
               key={idx}
-              className="p-4 rounded-2xl bg-gradient-to-br from-indigo-50/70 to-purple-50/50 dark:from-slate-700/50 dark:to-slate-800/80 border border-indigo-200/80 dark:border-indigo-900/60 flex flex-col justify-between hover:shadow-md transition-shadow group"
+              className="p-5 rounded-2xl bg-gradient-to-br from-white to-indigo-50/40 border border-indigo-200 hover:border-indigo-400 flex flex-col justify-between hover:shadow-md transition-all group shadow-xs"
             >
-              <div className="space-y-2">
+              <div className="space-y-2.5">
                 <div className="flex items-center justify-between">
-                  <span className="text-[11px] font-black px-2.5 py-0.5 rounded-full bg-indigo-600 text-white shadow-2xs">
-                    {idx + 1}. {tItem.marks}
+                  <span className="text-[11px] font-black px-2.5 py-0.5 rounded-full bg-gradient-to-r from-indigo-600 to-purple-600 text-white shadow-2xs">
+                    {tItem.unit.split(':')[0] || `Unit ${idx + 1}`} • {tItem.marks}
                   </span>
-                  <span className="text-[11px] font-bold text-indigo-600 dark:text-indigo-400">
-                    {language === 'ta' ? 'முக்கிய வினா' : 'High Priority'}
+                  <span className="text-[11px] font-bold text-amber-700 bg-amber-50 px-2 py-0.5 rounded-md border border-amber-200">
+                    {language === 'ta' ? 'அதிக முன்னுரிமை' : 'High Yield'}
                   </span>
                 </div>
-                <h3 className="text-sm font-bold text-slate-800 dark:text-white group-hover:text-indigo-600 dark:group-hover:text-indigo-300 transition-colors">
+
+                <p className="text-[11px] font-extrabold uppercase tracking-wider text-indigo-700">
+                  {tItem.unit}
+                </p>
+
+                <h3 className="text-sm font-bold text-[#1F2347] leading-snug group-hover:text-indigo-700 transition-colors">
                   {language === 'ta' ? tItem.ta : tItem.en}
                 </h3>
               </div>
 
-              <div className="pt-4 flex items-center justify-between">
+              <div className="pt-4 flex items-center justify-between border-t border-indigo-100/80 mt-3">
+                <a
+                  href="#/study"
+                  className="inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-900 border border-indigo-200 transition-all cursor-pointer shadow-2xs"
+                >
+                  <BookOpen className="h-3.5 w-3.5 text-indigo-600" />
+                  <span>{language === 'ta' ? 'நோட்ஸில் படி' : 'Study Notes'}</span>
+                </a>
+
                 <a
                   href="#/mathematical-study"
-                  className="inline-flex items-center gap-1.5 text-xs font-bold text-indigo-700 dark:text-indigo-300 hover:text-indigo-900 transition-colors"
+                  className="inline-flex items-center gap-1 text-xs font-extrabold text-teal-700 hover:text-teal-900 transition-colors"
                 >
-                  <span>{language === 'ta' ? 'கரும்பலகையில் படி' : 'Study on Whiteboard'}</span>
+                  <span>{language === 'ta' ? 'கரும்பலகை' : 'Whiteboard'}</span>
                   <ArrowRight className="h-3.5 w-3.5 group-hover:translate-x-1 transition-transform" />
                 </a>
               </div>
@@ -578,14 +718,14 @@ export function ProgressPage() {
       </section>
 
       {/* Gamified Level & XP Section */}
-      <section className="card relative overflow-hidden p-6 sm:p-10 dark:bg-slate-800 dark:border-slate-700">
+      <section className="rounded-3xl relative overflow-hidden p-6 sm:p-10 bg-white border-2 border-amber-200/90 shadow-lg">
         <div className="absolute -right-16 -top-16 h-56 w-56 rounded-full bg-amber-200/50 dark:bg-slate-700/30 blur-3xl" aria-hidden />
         <div className="relative grid gap-8 md:grid-cols-[auto_1fr] md:items-center">
           <div className="flex flex-col items-center gap-3">
             <div className="relative flex h-32 w-32 items-center justify-center rounded-full bg-gradient-to-br from-amber-300 via-orange-300 to-rose-300 p-1.5 shadow-lift">
               <div className="flex h-full w-full flex-col items-center justify-center rounded-full bg-white dark:bg-slate-900">
                 <span className="text-xs font-bold uppercase tracking-[0.16em] text-stone-600 dark:text-slate-400">{t('levelLabel')}</span>
-                <span className="text-4xl font-bold text-ink dark:text-white">{level.level}</span>
+                <span className="text-4xl font-black text-[#2A164D]">{level.level}</span>
               </div>
             </div>
             <Chip tone="amber">
@@ -596,10 +736,10 @@ export function ProgressPage() {
 
           <div className="space-y-4">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
-              <p className="text-sm font-semibold text-stone-800 dark:text-slate-200">
+              <p className="text-sm font-extrabold text-[#1F2347]">
                 {t('xpLabel')}: {xp}
               </p>
-              <p className="text-sm font-semibold text-teal-700 dark:text-teal-300">
+              <p className="text-sm font-extrabold text-teal-900 bg-teal-50 px-3 py-1 rounded-full border border-teal-200">
                 {xp === 0 ? t('progressStart') : t('progressNextLevel', { xp: level.nextLevelXp - xp, next: level.level + 1 })}
               </p>
             </div>

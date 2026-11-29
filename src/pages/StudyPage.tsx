@@ -332,307 +332,14 @@ function render8MarkAnswer(
   noteStyle: 'notebook' | 'printed' = 'notebook'
 ) {
   if (!ans) return null;
-
-  // Ruled Notebook View (Handwritten Paper Style with Margin & Highlighters)
-  if (noteStyle === 'notebook') {
-    const isTa = language === 'ta';
-    const isObj = typeof ans === 'object' && ans !== null;
-
-    return (
-      <div
-        className={`relative rounded-2xl p-5 sm:p-7 shadow-sm border border-amber-200/80 overflow-hidden bg-[#fffdf8] ${
-          isTa ? "font-['Kavivanar',_cursive]" : "font-['Caveat',_cursive]"
-        }`}
-        style={{
-          backgroundImage: 'repeating-linear-gradient(to bottom, transparent 0px, transparent 29px, #e8e2d5 30px)',
-          backgroundSize: '100% 30px',
-          lineHeight: '30px',
-        }}
-      >
-        {/* Red left margin line */}
-        <div className="absolute top-0 bottom-0 left-5 sm:left-7 w-[2px] bg-red-400 opacity-70" />
-
-        <div className="pl-4 sm:pl-6 space-y-4 text-stone-900 text-sm sm:text-base">
-          {isObj ? (
-            <>
-              {ans.definition && (
-                <div>
-                  <h5 className="font-bold text-amber-950 text-base sm:text-lg underline decoration-amber-400 decoration-2 underline-offset-4">
-                    1. {isTa ? 'வரையறை & அடிப்படைக் கருத்து' : 'Definition & Core Concept'}:
-                  </h5>
-                  <p className="font-medium whitespace-pre-line leading-[30px] pt-1">
-                    <span className="bg-yellow-200/90 text-stone-900 px-1 py-0.5 rounded shadow-2xs font-semibold">
-                      {ans.definition.replace(/\\n/g, '\n')}
-                    </span>
-                  </p>
-                </div>
-              )}
-
-              {ans.architecture_structure && (
-                <div>
-                  <h5 className="font-bold text-indigo-950 text-base sm:text-lg underline decoration-indigo-400 decoration-2 underline-offset-4">
-                    2. {isTa ? 'கட்டமைப்பு விவரம்' : 'Architecture & Structure'}:
-                  </h5>
-                  <p className="font-medium whitespace-pre-line leading-[30px] pt-1">
-                    {ans.architecture_structure.replace(/\\n/g, '\n')}
-                  </p>
-                </div>
-              )}
-
-              {ans.operations && (
-                <div>
-                  <h5 className="font-bold text-purple-950 text-base sm:text-lg underline decoration-purple-400 decoration-2 underline-offset-4">
-                    3. {isTa ? 'செயல்முறைகள் & சூத்திரங்கள்' : 'Core Operations & Formulas'}:
-                  </h5>
-                  <div className="my-2 p-3 rounded-xl border-2 border-blue-400 bg-blue-50/80 text-blue-900 font-bold shadow-xs leading-[26px]">
-                    {ans.operations.replace(/\\n/g, '\n')}
-                  </div>
-                </div>
-              )}
-
-              {ans.program_code && ans.program_code.trim().length > 5 && (
-                <div className="my-2 rounded-xl bg-stone-900 p-3.5 text-emerald-300 font-mono text-xs overflow-x-auto shadow-inner leading-normal">
-                  <div className="flex items-center justify-between pb-1 border-b border-stone-800 text-stone-400">
-                    <span className="text-[10px] font-bold text-teal-400 uppercase tracking-wider">
-                      {isTa ? 'நிரல் குறியீடு' : 'Program Code'}
-                    </span>
-                    {onCopy && (
-                      <button
-                        type="button"
-                        onClick={() => onCopy(ans.program_code.replace(/\\n/g, '\n'))}
-                        className="text-[10px] text-stone-400 hover:text-white"
-                      >
-                        {isTa ? 'நகலெடு' : 'Copy'}
-                      </button>
-                    )}
-                  </div>
-                  <pre className="mt-1">{ans.program_code.replace(/\\n/g, '\n')}</pre>
-                </div>
-              )}
-
-              {ans.program_output && ans.program_output.trim().length > 2 && (
-                <div className="my-2 rounded-xl bg-stone-950 p-2.5 text-stone-300 font-mono text-xs overflow-x-auto shadow-inner leading-normal">
-                  <span className="text-[10px] font-bold text-emerald-400 uppercase tracking-wider block pb-1 border-b border-stone-800">
-                    {isTa ? 'இயக்க வெளியீடு' : 'Terminal Output'}
-                  </span>
-                  <pre className="mt-1 text-stone-200">{ans.program_output.replace(/\\n/g, '\n')}</pre>
-                </div>
-              )}
-
-              {ans.advantages_disadvantages && (
-                <div>
-                  <h5 className="font-bold text-rose-950 text-base sm:text-lg underline decoration-rose-400 decoration-2 underline-offset-4">
-                    4. {isTa ? 'நன்மைகள் & தேர்வுச் சுருக்கம்' : 'Advantages & University Summary'}:
-                  </h5>
-                  <p className="font-medium whitespace-pre-line leading-[30px] pt-1">
-                    {ans.advantages_disadvantages.replace(/\\n/g, '\n')}
-                  </p>
-                </div>
-              )}
-            </>
-          ) : (
-            <div className="whitespace-pre-line leading-[30px] font-medium">
-              {String(ans)
-                .replace(/\\n/g, '\n')
-                .replace(/\\"/g, '"')}
-            </div>
-          )}
-        </div>
-      </div>
-    );
-  }
-
-  // Case 1: Structured Object from Gemini backend (Printed View)
-  if (typeof ans === 'object') {
-    return (
-      <div className="space-y-3.5 text-xs sm:text-sm">
-        {/* 1. Definition Box */}
-        {ans.definition && (
-          <div className="rounded-2xl bg-teal-50/70 border border-teal-200 p-4 space-y-2">
-            <p className="text-xs font-bold uppercase tracking-wider text-teal-950 flex items-center gap-1.5">
-              <FileText className="h-4 w-4 text-teal-700" />
-              1. {language === 'ta' ? 'வரையறை & அடிப்படைக் கோட்பாடு' : 'Definition & Core Concept'}
-            </p>
-            <div className="text-xs sm:text-sm text-stone-800 leading-relaxed font-medium whitespace-pre-line pl-1">
-              {ans.definition.replace(/\\n/g, '\n')}
-            </div>
-          </div>
-        )}
-
-        {/* 2. Architecture & Structure */}
-        {ans.architecture_structure && (
-          <div className="rounded-2xl bg-indigo-50/70 border border-indigo-200 p-4 space-y-2">
-            <p className="text-xs font-bold uppercase tracking-wider text-indigo-950 flex items-center gap-1.5">
-              <Layers className="h-4 w-4 text-indigo-700" />
-              2. {language === 'ta' ? 'கட்டமைப்பு விவரம் & நினைவக அமைப்பு' : 'Detailed Architecture & Memory Structure'}
-            </p>
-            <div className="text-xs sm:text-sm text-stone-800 leading-relaxed font-medium whitespace-pre-line pl-1">
-              {ans.architecture_structure.replace(/\\n/g, '\n')}
-            </div>
-          </div>
-        )}
-
-        {/* 3. Core Operations & Time Complexity */}
-        {ans.operations && (
-          <div className="rounded-2xl bg-purple-50/70 border border-purple-200 p-4 space-y-2">
-            <p className="text-xs font-bold uppercase tracking-wider text-purple-950 flex items-center gap-1.5">
-              <Calculator className="h-4 w-4 text-purple-700" />
-              3. {language === 'ta' ? 'செயல்முறைகள் & சிக்கல்தன்மை' : 'Core Operations & Big-O Time Complexity'}
-            </p>
-            <div className="text-xs sm:text-sm text-stone-800 leading-relaxed font-medium whitespace-pre-line pl-1">
-              {ans.operations.replace(/\\n/g, '\n')}
-            </div>
-          </div>
-        )}
-
-        {/* 4. Program Implementation Code (Only for Programming Subjects) */}
-        {ans.program_code && ans.program_code.trim().length > 5 && (
-          <div className="rounded-2xl bg-stone-900 border border-stone-800 p-4 text-emerald-300 font-mono text-xs overflow-x-auto shadow-inner space-y-2">
-            <div className="flex items-center justify-between pb-2 border-b border-stone-800 text-stone-400">
-              <span className="text-[11px] font-bold text-teal-400 uppercase tracking-wider flex items-center gap-1.5">
-                <Code className="h-4 w-4" />
-                4. {language === 'ta' ? 'நிரல் குறியீடு' : 'Clean Program Implementation'}
-              </span>
-              {onCopy && (
-                <button
-                  type="button"
-                  onClick={() => onCopy(ans.program_code.replace(/\\n/g, '\n'))}
-                  className="inline-flex items-center gap-1 text-[10px] font-semibold text-stone-400 hover:text-white transition-colors cursor-pointer"
-                >
-                  <Copy className="h-3 w-3" />
-                  {language === 'ta' ? 'குறியீட்டை நகலெடு' : 'Copy Code'}
-                </button>
-              )}
-            </div>
-            <pre className="text-emerald-300 whitespace-pre leading-relaxed">{ans.program_code.replace(/\\n/g, '\n')}</pre>
-          </div>
-        )}
-
-        {/* 5. Terminal Execution Output (Only for Programming Subjects) */}
-        {ans.program_output && ans.program_output.trim().length > 2 && (
-          <div className="rounded-2xl bg-stone-950 border border-stone-800 p-4 text-stone-300 font-mono text-xs overflow-x-auto space-y-2">
-            <span className="text-[11px] font-bold text-emerald-400 uppercase tracking-wider flex items-center gap-1.5">
-              <Terminal className="h-4 w-4" />
-              5. {language === 'ta' ? 'சரியான இயக்க வெளியீடு' : 'Exact Terminal Output'}
-            </span>
-            <pre className="text-stone-200 whitespace-pre leading-relaxed">{ans.program_output.replace(/\\n/g, '\n')}</pre>
-          </div>
-        )}
-
-        {/* 6. Advantages & Disadvantages */}
-        {ans.advantages_disadvantages && (
-          <div className="rounded-2xl bg-rose-50/70 border border-rose-200 p-4 space-y-2">
-            <p className="text-xs font-bold uppercase tracking-wider text-rose-950 flex items-center gap-1.5">
-              <Award className="h-4 w-4 text-rose-700" />
-              6. {language === 'ta' ? 'நன்மைகள் & வரம்புகள்' : 'Advantages, Disadvantages & University Summary'}
-            </p>
-            <div className="text-xs sm:text-sm text-stone-800 leading-relaxed font-medium whitespace-pre-line pl-1">
-              {ans.advantages_disadvantages.replace(/\\n/g, '\n')}
-            </div>
-          </div>
-        )}
-      </div>
-    );
-  }
-
-  // Case 2: String answer (Handles broken literal \n, unparsed code fences, and definition boxes)
-  const cleanText = cleanMathFormatting(
-    String(ans)
-      .replace(/\\n/g, '\n')
-      .replace(/\\"/g, '"')
-      .replace(/\\t/g, '  ')
-  );
-
-  // Split out code blocks ```...```
-  const segments = cleanText.split(/(```[\s\S]*?```)/g);
-
   return (
-    <div className="space-y-3 text-xs sm:text-sm">
-      {segments.map((seg, sIdx) => {
-        if (seg.startsWith('```') && seg.endsWith('```')) {
-          const lines = seg.slice(3, -3).trim().split('\n');
-          const firstLine = lines[0].trim();
-          const hasLang = /^[a-z0-9_-]+$/i.test(firstLine);
-          const lang = hasLang ? firstLine.toLowerCase() : '';
-          const codeContent = hasLang ? lines.slice(1).join('\n') : lines.join('\n');
-
-          return (
-            <div key={sIdx} className="rounded-2xl bg-stone-900 border border-stone-800 p-4 text-emerald-300 font-mono text-xs overflow-x-auto shadow-inner space-y-2">
-              <div className="flex items-center justify-between pb-1.5 border-b border-stone-800 text-stone-400">
-                <span className="text-[11px] font-bold text-teal-400 uppercase tracking-wider flex items-center gap-1.5">
-                  <Code className="h-3.5 w-3.5" />
-                  {lang || 'Program Code'}
-                </span>
-                {onCopy && (
-                  <button
-                    type="button"
-                    onClick={() => onCopy(codeContent)}
-                    className="inline-flex items-center gap-1 text-[10px] font-semibold text-stone-400 hover:text-white transition-colors cursor-pointer"
-                  >
-                    <Copy className="h-3 w-3" />
-                    Copy Code
-                  </button>
-                )}
-              </div>
-              <pre className="text-emerald-300 whitespace-pre leading-relaxed">{codeContent}</pre>
-            </div>
-          );
-        }
-
-        // Process markdown text lines
-        const lines = seg.split('\n');
-        return (
-          <div key={sIdx} className="space-y-1.5">
-            {lines.map((line, lIdx) => {
-              const trimmed = line.trim();
-              if (!trimmed) return <div key={lIdx} className="h-0.5" />;
-
-              // Highlighted Definition Box: [DEFINITION BOX: ...] or > **DEFINITION BOX:**
-              if (/^\[DEFINITION BOX:|^>\s*\*\*DEFINITION BOX:/i.test(trimmed)) {
-                const defContent = trimmed.replace(/^\[DEFINITION BOX:\s*|\]$|^>\s*\*\*DEFINITION BOX:\*\*\s*/i, '');
-                return (
-                  <div key={lIdx} className="rounded-2xl bg-teal-50 border-2 border-teal-300 p-4 shadow-xs my-2">
-                    <p className="text-xs font-extrabold uppercase tracking-wider text-teal-900 flex items-center gap-1.5 mb-1">
-                      <FileText className="h-4 w-4 text-teal-700" />
-                      {language === 'ta' ? 'வரையறைப் பெட்டி (Definition Box)' : 'University Definition Box'}
-                    </p>
-                    <p className="text-xs sm:text-sm font-semibold text-stone-900 leading-relaxed">
-                      {renderInlineMarkup(defContent)}
-                    </p>
-                  </div>
-                );
-              }
-
-              // Headings
-              if (trimmed.startsWith('### ') || trimmed.startsWith('## ')) {
-                return (
-                  <h4 key={lIdx} className="font-extrabold text-teal-950 text-sm pt-2 pb-0.5 border-b border-stone-200">
-                    {renderInlineMarkup(trimmed.replace(/^#+\s*/, ''))}
-                  </h4>
-                );
-              }
-
-              // Bullet points
-              if (trimmed.startsWith('* ') || trimmed.startsWith('- ') || /^\d+\.\s/.test(trimmed)) {
-                return (
-                  <div key={lIdx} className="flex items-start gap-2 pl-2 text-stone-800">
-                    <span className="text-teal-600 font-extrabold">•</span>
-                    <span className="leading-relaxed font-medium">{renderInlineMarkup(trimmed.replace(/^([*-]|\d+\.)\s*/, ''))}</span>
-                  </div>
-                );
-              }
-
-              // Regular text paragraph
-              return (
-                <p key={lIdx} className="text-stone-800 leading-relaxed font-normal">
-                  {renderInlineMarkup(trimmed)}
-                </p>
-              );
-            })}
-          </div>
-        );
-      })}
-    </div>
+    <HandwrittenNotebookAnswer
+      answer={ans}
+      markType="8"
+      language={language}
+      onCopy={onCopy}
+      noteStyle={noteStyle}
+    />
   );
 }
 
@@ -1276,7 +983,7 @@ export function StudyPage({ id }: StudyPageProps) {
                 <div>
                   <h2 className="text-xl font-bold text-ink flex items-center gap-2">
                     <Award className="h-6 w-6 text-amber-500" />
-                    {language === 'ta' ? 'தேர்வு வினா வங்கி' : 'University Exam Question Bank'}
+                    {language === 'ta' ? 'பல்கலைக்கழக தேர்வு வினா வங்கி' : 'University Exam Question Bank'}
                   </h2>
                   <p className="text-xs text-stone-500 mt-0.5">
                     {language === 'ta'
@@ -1489,90 +1196,14 @@ export function StudyPage({ id }: StudyPageProps) {
                           {/* Collapsible Answer Content */}
                           {isExpanded && (
                             <div className="mt-3 pt-3 border-t border-stone-200 animate-fade-up">
-                              {q.markType === '8' ? (
-                                render8MarkAnswer(q.answer, language, (code) => handleCopyText(code, ansKey), noteStyle)
-                              ) : typeof q.answer === 'string' ? (
-                                <div className="rounded-xl bg-stone-50 border border-stone-200 p-4 text-xs sm:text-sm text-stone-800 leading-relaxed font-medium whitespace-pre-line">
-                                  {q.answer.replace(/\\n/g, '\n')}
-                                </div>
-                              ) : (
-                                <div className="space-y-3.5 text-xs sm:text-sm">
-                                  {(q.answer as any)?.introduction && (
-                                    <div className="rounded-xl bg-teal-50/70 border border-teal-200 p-3.5 space-y-1">
-                                      <p className="font-bold text-teal-900 text-xs flex items-center gap-1.5 uppercase">
-                                        <FileText className="h-3.5 w-3.5 text-teal-700" />
-                                        1. {language === 'ta' ? 'அறிமுகம் & வரையறை:' : 'Introduction & Definition:'}
-                                      </p>
-                                      <p className="text-stone-800 whitespace-pre-line leading-relaxed">{(q.answer as any).introduction}</p>
-                                    </div>
-                                  )}
-                                  {(q.answer as any)?.architecture_types && (
-                                    <div className="rounded-xl bg-indigo-50/70 border border-indigo-200 p-3.5 space-y-1">
-                                      <p className="font-bold text-indigo-900 text-xs flex items-center gap-1.5 uppercase">
-                                        <Layers className="h-3.5 w-3.5 text-indigo-700" />
-                                        2. {language === 'ta' ? 'கட்டமைப்பு & முதன்மை வகைகள்:' : 'Architecture & Key Types:'}
-                                      </p>
-                                      <p className="text-stone-800 whitespace-pre-line leading-relaxed">{(q.answer as any).architecture_types}</p>
-                                    </div>
-                                  )}
-                                  {(q.answer as any)?.operations && (
-                                    <div className="rounded-xl bg-cyan-50/70 border border-cyan-200 p-3.5 space-y-1">
-                                      <p className="font-bold text-cyan-900 text-xs flex items-center gap-1.5 uppercase">
-                                        <Terminal className="h-3.5 w-3.5 text-cyan-700" />
-                                        {language === 'ta' ? 'முக்கிய செயல்பாடுகள் & வழிமுறை இயக்கவியல்:' : 'Core Operations & Algorithmic Mechanics:'}
-                                      </p>
-                                      <p className="text-stone-800 whitespace-pre-line leading-relaxed">{(q.answer as any).operations}</p>
-                                    </div>
-                                  )}
-                                  {(q.answer as any)?.concrete_example && (
-                                    <div className="rounded-xl bg-amber-50/70 border border-amber-200 p-3.5 space-y-1">
-                                      <p className="font-bold text-amber-900 text-xs flex items-center gap-1.5 uppercase">
-                                        <BookOpen className="h-3.5 w-3.5 text-amber-700" />
-                                        3. {language === 'ta' ? 'நடைமுறைப் பயன்பாடு & உதாரணம்:' : 'Real-World Relevance & Example:'}
-                                      </p>
-                                      <p className="text-stone-800 whitespace-pre-line leading-relaxed">{(q.answer as any).concrete_example}</p>
-                                    </div>
-                                  )}
-                                  {(q.answer as any)?.program_code && (q.answer as any).program_code.trim().length > 5 && (
-                                    <div className="rounded-xl bg-stone-900 p-3.5 text-emerald-300 font-mono text-xs overflow-x-auto space-y-1 shadow-inner">
-                                      <div className="flex items-center justify-between text-stone-400 pb-1 border-b border-stone-800">
-                                        <span className="text-[11px] font-bold text-teal-400 uppercase flex items-center gap-1.5">
-                                          <Code className="h-3.5 w-3.5" />
-                                          4. {language === 'ta' ? 'நிரல் குறியீடு' : 'Program Implementation'}
-                                        </span>
-                                      </div>
-                                      <pre className="whitespace-pre leading-relaxed">{(q.answer as any).program_code}</pre>
-                                    </div>
-                                  )}
-                                  {(q.answer as any)?.program_output && (q.answer as any).program_output.trim().length > 2 && (
-                                    <div className="rounded-xl bg-stone-950 p-3.5 text-stone-300 font-mono text-xs overflow-x-auto border border-stone-800 space-y-1">
-                                      <span className="text-[11px] font-bold text-emerald-400 uppercase flex items-center gap-1.5">
-                                        <Terminal className="h-3.5 w-3.5" />
-                                        5. {language === 'ta' ? 'இயக்க வெளியீடு' : 'Exact Terminal Output'}
-                                      </span>
-                                      <pre className="text-stone-200 whitespace-pre leading-relaxed">{(q.answer as any).program_output}</pre>
-                                    </div>
-                                  )}
-                                  {(q.answer as any)?.numerical_problem && (
-                                    <div className="rounded-xl bg-purple-50/70 border border-purple-200 p-3.5 space-y-1">
-                                      <p className="font-bold text-purple-900 text-xs flex items-center gap-1.5 uppercase">
-                                        <Calculator className="h-3.5 w-3.5 text-purple-700" />
-                                        6. {language === 'ta' ? 'மாதிரி கணக்கு & தீர்வு:' : 'Numerical / Worked-Out Problem & Solution:'}
-                                      </p>
-                                      <p className="text-stone-800 whitespace-pre-line leading-relaxed">{(q.answer as any).numerical_problem}</p>
-                                    </div>
-                                  )}
-                                  {(q.answer as any)?.tradeoffs_complexity && (
-                                    <div className="rounded-xl bg-rose-50/70 border border-rose-200 p-3.5 space-y-1">
-                                      <p className="font-bold text-rose-900 text-xs flex items-center gap-1.5 uppercase">
-                                        <Award className="h-3.5 w-3.5 text-rose-700" />
-                                        7. {language === 'ta' ? 'நன்மைகள், வரம்புகள் & சிக்கல்தன்மை:' : 'Advantages, Disadvantages & Complexity:'}
-                                      </p>
-                                      <p className="text-stone-800 whitespace-pre-line leading-relaxed">{(q.answer as any).tradeoffs_complexity}</p>
-                                    </div>
-                                  )}
-                                </div>
-                              )}
+                              <HandwrittenNotebookAnswer
+                                questionTitle={q.question}
+                                answer={q.answer}
+                                markType={q.markType}
+                                language={language}
+                                onCopy={(code) => handleCopyText(code, ansKey)}
+                                noteStyle={noteStyle}
+                              />
                             </div>
                           )}
                         </div>
@@ -1752,7 +1383,7 @@ export function StudyPage({ id }: StudyPageProps) {
 
                             {isExpanded && (
                               <div className="mt-3 pt-3 border-t border-indigo-100 animate-fade-up">
-                                {render8MarkAnswer(q.answer, language, (code) => handleCopyText(code, ansKey), noteStyle)}
+                                <HandwrittenNotebookAnswer questionTitle={q.question} answer={q.answer} markType="8" language={language} onCopy={(code) => handleCopyText(code, ansKey)} noteStyle={noteStyle} />
                               </div>
                             )}
                           </div>
@@ -1817,144 +1448,14 @@ export function StudyPage({ id }: StudyPageProps) {
                             </button>
 
                             {isExpanded && (
-                              <div
-                                className={
-                                  noteStyle === 'notebook'
-                                    ? `relative rounded-2xl p-5 sm:p-7 shadow-sm border border-purple-200/80 overflow-hidden bg-[#fffdf8] mt-4 ${
-                                        language === 'ta' ? "font-['Kavivanar',_cursive]" : "font-['Caveat',_cursive]"
-                                      }`
-                                    : 'space-y-5 pt-4 border-t border-purple-100 mt-4 animate-fade-up'
-                                }
-                                style={
-                                  noteStyle === 'notebook'
-                                    ? {
-                                        backgroundImage:
-                                          'repeating-linear-gradient(to bottom, transparent 0px, transparent 29px, #e8e2d5 30px)',
-                                        backgroundSize: '100% 30px',
-                                        lineHeight: '30px',
-                                      }
-                                    : undefined
-                                }
-                              >
-                                {noteStyle === 'notebook' && (
-                                  <div className="absolute top-0 bottom-0 left-5 sm:left-7 w-[2px] bg-red-400 opacity-70" />
-                                )}
-                                <div className={noteStyle === 'notebook' ? 'pl-4 sm:pl-6 space-y-4' : 'space-y-5'}>
-                                {/* 1. Introduction & Core Definition */}
-                                {q.answer?.introduction && (
-                                  <div className="rounded-2xl bg-teal-50/70 border border-teal-200 p-4 space-y-2">
-                                    <p className="text-xs font-bold uppercase tracking-wider text-teal-950 flex items-center gap-1.5">
-                                      <FileText className="h-4 w-4 text-teal-700" />
-                                      1. {language === 'ta' ? 'அறிமுகம் & கோட்பாட்டு வரையறை' : 'Introduction & Core Definition'}
-                                    </p>
-                                    <div className="text-xs sm:text-sm text-stone-800 leading-relaxed font-medium whitespace-pre-line pl-1">
-                                      {q.answer.introduction}
-                                    </div>
-                                  </div>
-                                )}
-
-                                {/* 2. Architectural Scope & Types */}
-                                {q.answer?.architecture_types && (
-                                  <div className="rounded-2xl bg-indigo-50/70 border border-indigo-200 p-4 space-y-2">
-                                    <p className="text-xs font-bold uppercase tracking-wider text-indigo-950 flex items-center gap-1.5">
-                                      <Layers className="h-4 w-4 text-indigo-700" />
-                                      2. {language === 'ta' ? 'கட்டமைப்பு வரம்புகள் & வகைகள்' : 'Architectural Scope & Types/Categories'}
-                                    </p>
-                                    <div className="text-xs sm:text-sm text-stone-800 leading-relaxed font-medium whitespace-pre-line pl-1">
-                                      {q.answer.architecture_types}
-                                    </div>
-                                  </div>
-                                )}
-
-                                {/* Operations & Mechanics (if present) */}
-                                {q.answer?.operations && (
-                                  <div className="rounded-2xl bg-cyan-50/70 border border-cyan-200 p-4 space-y-2">
-                                    <p className="text-xs font-bold uppercase tracking-wider text-cyan-950 flex items-center gap-1.5">
-                                      <Terminal className="h-4 w-4 text-cyan-700" />
-                                      {language === 'ta' ? 'அடிப்படை செயல்பாடுகள் & சிக்கல்தன்மை' : 'Core Operations & Algorithmic Mechanics'}
-                                    </p>
-                                    <div className="text-xs sm:text-sm text-stone-800 leading-relaxed font-medium whitespace-pre-line pl-1">
-                                      {q.answer.operations}
-                                    </div>
-                                  </div>
-                                )}
-
-                                {/* 3. Concrete Example & Real-World Relevance */}
-                                {q.answer?.concrete_example && (
-                                  <div className="rounded-2xl bg-amber-50/70 border border-amber-200 p-4 space-y-2">
-                                    <p className="text-xs font-bold uppercase tracking-wider text-amber-950 flex items-center gap-1.5">
-                                      <BookOpen className="h-4 w-4 text-amber-700" />
-                                      3. {language === 'ta' ? 'நிஜ உலக பயன்பாடுகள் & உதாரணங்கள்' : 'Concrete Example & Real-world Relevance'}
-                                    </p>
-                                    <div className="text-xs sm:text-sm text-stone-800 leading-relaxed font-medium whitespace-pre-line pl-1">
-                                      {q.answer.concrete_example}
-                                    </div>
-                                  </div>
-                                )}
-
-                                {/* 4. Full Clean Programming Code */}
-                                {q.answer?.program_code && q.answer.program_code.trim().length > 5 && (
-                                  <div className="rounded-2xl bg-stone-900 border border-stone-800 p-4 space-y-2 shadow-inner">
-                                    <div className="flex items-center justify-between text-stone-400">
-                                      <p className="text-xs font-bold uppercase tracking-wider flex items-center gap-1.5">
-                                        <Code className="h-4 w-4 text-teal-400" />
-                                        4. {language === 'ta' ? 'முழுமையான நிரல் குறியீடு' : 'Full Clean Programming Code'}
-                                      </p>
-                                      <button
-                                        type="button"
-                                        onClick={() => handleCopyText(q.answer.program_code || '', `code_${q.id}`)}
-                                        className="text-[11px] text-teal-400 hover:text-teal-300 flex items-center gap-1 transition-colors cursor-pointer"
-                                      >
-                                        {copiedCodeId === `code_${q.id}` ? <Check className="h-3 w-3 text-emerald-400" /> : <Copy className="h-3 w-3" />}
-                                        {copiedCodeId === `code_${q.id}` ? (language === 'ta' ? 'நகலெடுக்கப்பட்டது' : 'Copied') : (language === 'ta' ? 'குறியீட்டை நகலெடு' : 'Copy Code')}
-                                      </button>
-                                    </div>
-                                    <pre className="font-mono text-xs overflow-x-auto p-3 bg-black/40 rounded-xl text-emerald-300 leading-relaxed whitespace-pre">
-                                      {q.answer.program_code}
-                                    </pre>
-                                  </div>
-                                )}
-
-                                {/* 5. Exact Program Output */}
-                                {q.answer?.program_output && q.answer.program_output.trim().length > 2 && (
-                                  <div className="rounded-2xl bg-stone-950 border border-stone-800 p-4 space-y-2 shadow-inner">
-                                    <p className="text-xs font-bold uppercase tracking-wider text-stone-400 flex items-center gap-1.5">
-                                      <Terminal className="h-4 w-4 text-emerald-400" />
-                                      5. {language === 'ta' ? 'சரியான இயக்க வெளியீடு' : 'Exact Program Output'}
-                                    </p>
-                                    <div className="font-mono text-xs text-stone-200 bg-stone-900/90 rounded-xl p-3 border border-stone-800 whitespace-pre leading-relaxed overflow-x-auto">
-                                      <span className="text-emerald-500 font-bold">$ </span>{q.answer.program_output}
-                                    </div>
-                                  </div>
-                                )}
-
-                                {/* 6. Numerical Problem & Worked-Out Solution */}
-                                {q.answer?.numerical_problem && (
-                                  <div className="rounded-2xl bg-purple-50/70 border border-purple-200 p-4 space-y-2">
-                                    <p className="text-xs font-bold uppercase tracking-wider text-purple-950 flex items-center gap-1.5">
-                                      <Calculator className="h-4 w-4 text-purple-700" />
-                                      6. {language === 'ta' ? 'மாதிரி கணக்கு & தீர்வு' : 'Numerical/Example Problem & Worked-out Solution'}
-                                    </p>
-                                    <div className="text-xs sm:text-sm text-stone-800 leading-relaxed font-medium whitespace-pre-line pl-1">
-                                      {q.answer.numerical_problem}
-                                    </div>
-                                  </div>
-                                )}
-
-                                {/* 7. Trade-offs & Complexity */}
-                                {(q.answer?.tradeoffs_complexity || q.answer?.conclusion) && (
-                                  <div className="rounded-2xl bg-emerald-50/70 border border-emerald-200 p-4 space-y-2">
-                                    <p className="text-xs font-bold uppercase tracking-wider text-emerald-950 flex items-center gap-1.5">
-                                      <CheckCircle2 className="h-4 w-4 text-emerald-700" />
-                                      7. {language === 'ta' ? 'நன்மைகள், வரம்புகள் & சிக்கல்தன்மை' : 'Advantages, Disadvantages & Time/Space Complexity'}
-                                    </p>
-                                    <div className="text-xs sm:text-sm text-stone-800 leading-relaxed font-medium whitespace-pre-line pl-1">
-                                      {q.answer.tradeoffs_complexity || q.answer.conclusion}
-                                    </div>
-                                  </div>
-                                )}
-                                </div>
-                              </div>
+                              <HandwrittenNotebookAnswer
+                                questionTitle={q.question}
+                                answer={q.answer}
+                                markType="12"
+                                language={language}
+                                onCopy={(code) => handleCopyText(code, ansKey)}
+                                noteStyle={noteStyle}
+                              />
                             )}
                           </div>
                         </div>
@@ -2098,7 +1599,7 @@ export function StudyPage({ id }: StudyPageProps) {
                   </h3>
                   <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700">
                     <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-ping" />
-                    {language === 'ta' ? 'இணைப்பில் உள்ளது • உடனுக்குடன்' : 'Online • On-Demand'}
+                    {language === 'ta' ? 'நேரலை • உடனடி உதவி' : 'Online • On-Demand'}
                   </span>
                 </div>
               </div>
@@ -2114,197 +1615,84 @@ export function StudyPage({ id }: StudyPageProps) {
                 {language === 'ta' ? 'விரைவு வினாக்கள்:' : 'Quick Prompts:'}
               </p>
               <div className="flex flex-wrap gap-1.5">
+                {/* 1. Explain this topic */}
                 <button
                   type="button"
                   onClick={() => handleSendChat(language === 'ta'
-                    ? `இந்த தலைப்பிற்கு வரையறை, 4-6 முக்கிய விளக்கக் கூறுகள் மற்றும் எளிய உதாரணத்துடன் முழுமையான 8-மதிப்பெண் பல்கலைக்கழக தேர்வு விடையைத் தமிழில் எழுதுங்கள்: ${geminiData?.chapter_title || scan?.chapter_title || 'இந்த தலைப்பு'}`
-                    : `Write a structured 8-mark university exam answer with definition, 4-6 key mechanism points, and a concrete example for: ${geminiData?.chapter_title || scan?.chapter_title || 'this topic'}`)}
+                    ? `இந்த தலைப்பைப் பற்றி எளிமையான தமிழில் தெளிவான விரிவான விளக்கம் மற்றும் அடிப்படைக் கருத்துகளைத் தாருங்கள்: ${geminiData?.chapter_title || scan?.chapter_title || 'இந்த தலைப்பு'}`
+                    : `Explain this topic clearly with key concepts, definitions, and real-world relevance: ${geminiData?.chapter_title || scan?.chapter_title || 'this topic'}`)}
+                  disabled={chatLoading}
+                  className="rounded-lg border border-teal-200 bg-teal-50/80 hover:bg-teal-100 px-2.5 py-1 text-[11px] font-semibold text-teal-900 transition-all cursor-pointer flex items-center gap-1 shadow-2xs"
+                >
+                  <Sparkles className="h-3 w-3 text-teal-600" />
+                  {language === 'ta' ? '💡 இந்த தலைப்பை விளக்குங்கள்' : '💡 Explain this topic'}
+                </button>
+
+                {/* 2. Make 8-mark notes */}
+                <button
+                  type="button"
+                  onClick={() => handleSendChat(language === 'ta'
+                    ? `இந்த தலைப்பிற்கு பல்கலைக்கழக தேர்வுத் தரம் வாய்ந்த 8-மதிப்பெண் நோட்ஸ் (வரையறை, 5 முக்கிய அம்சங்கள், ஃபார்முலா, நன்மைகள்) தாருங்கள்: ${geminiData?.chapter_title || scan?.chapter_title || 'இந்த தலைப்பு'}`
+                    : `Write structured university 8-mark notes with definition, 5 key points, formula, and summary for: ${geminiData?.chapter_title || scan?.chapter_title || 'this topic'}`)}
                   disabled={chatLoading}
                   className="rounded-lg border border-indigo-200 bg-indigo-50/80 hover:bg-indigo-100 px-2.5 py-1 text-[11px] font-semibold text-indigo-900 transition-all cursor-pointer flex items-center gap-1 shadow-2xs"
                 >
                   <FileText className="h-3 w-3 text-indigo-600" />
-                  {language === 'ta' ? '📝 8 மதிப்பெண் விடை' : '📝 8-Mark Answer'}
+                  {language === 'ta' ? '📝 8-மதிப்பெண் நோட்ஸ்' : '📝 Make 8-mark notes'}
                 </button>
+
+                {/* 3. Quiz me */}
                 <button
                   type="button"
                   onClick={() => handleSendChat(language === 'ta'
-                    ? `இந்த தலைப்பிற்கு விரிவான அறிமுகம், கட்டமைப்பு, செயல்பாடுகள், குறியீடு மற்றும் நன்மைகள்/குறைபாடுகளுடன் முழுமையான 12-மதிப்பெண் பல்கலைக்கழக கட்டுரை விடையைத் தமிழில் எழுதுங்கள்: ${geminiData?.chapter_title || scan?.chapter_title || 'இந்த தலைப்பு'}`
-                    : `Write a comprehensive 12-mark university exam essay (approx 1.5 pages length) covering detailed introduction, architecture/working mechanism, core operations with complexity, clean code snippet with output, real-world use cases, and advantages/disadvantages for: ${geminiData?.chapter_title || scan?.chapter_title || 'this topic'}`)}
+                    ? `இந்த பாடத்திலிருந்து என்னை சோதிக்க 4 முக்கியமான பல்கலைக்கழக வினாக்கள் (MCQs with 4 options and answers) கேளுங்கள்: ${geminiData?.chapter_title || scan?.chapter_title || 'இந்த தலைப்பு'}`
+                    : `Quiz me with 4 important university multiple-choice questions on: ${geminiData?.chapter_title || scan?.chapter_title || 'this topic'}`)}
                   disabled={chatLoading}
                   className="rounded-lg border border-purple-200 bg-purple-50/80 hover:bg-purple-100 px-2.5 py-1 text-[11px] font-semibold text-purple-900 transition-all cursor-pointer flex items-center gap-1 shadow-2xs"
                 >
-                  <FileText className="h-3 w-3 text-purple-600" />
-                  {language === 'ta' ? '📋 12 மதிப்பெண் கட்டுரை' : '📋 12-Mark Essay'}
+                  <Award className="h-3 w-3 text-purple-600" />
+                  {language === 'ta' ? '🎯 என்னை சோதிக்கவும் (Quiz)' : '🎯 Quiz me'}
                 </button>
+
+                {/* 4. Study plan for today */}
                 <button
                   type="button"
                   onClick={() => handleSendChat(language === 'ta'
-                    ? `இந்த தலைப்பு பல்கலைக்கழகத் தேர்வுகளில் எத்தனை முறை கேட்கப்பட்டுள்ளது மற்றும் முக்கியமான வினாக்கள் என்னென்ன? ${geminiData?.chapter_title || scan?.chapter_title || 'இந்த தலைப்பு'}`
-                    : `How many times has this topic appeared in university exams, and what are the most repeated questions for: ${geminiData?.chapter_title || scan?.chapter_title || 'this topic'}?`)}
+                    ? `இந்த தலைப்பை இன்று முழுமையாக படித்து முடிக்க ஒரு சிறந்த படிப்பு திட்டத்தை (Step-by-step study schedule for today) தாருங்கள்: ${geminiData?.chapter_title || scan?.chapter_title || 'இந்த தலைப்பு'}`
+                    : `Give me an efficient 1-day study schedule and revision plan for: ${geminiData?.chapter_title || scan?.chapter_title || 'this topic'}`)}
                   disabled={chatLoading}
                   className="rounded-lg border border-amber-200 bg-amber-50/80 hover:bg-amber-100 px-2.5 py-1 text-[11px] font-semibold text-amber-900 transition-all cursor-pointer flex items-center gap-1 shadow-2xs"
                 >
-                  <Star className="h-3 w-3 text-amber-600" />
-                  {language === 'ta' ? '📊 தேர்வு முக்கியத்துவம் & முறைகள்' : '📊 Exam Frequency & Trends'}
+                  <BookOpen className="h-3 w-3 text-amber-600" />
+                  {language === 'ta' ? '📅 இன்றைய படிப்பு திட்டம்' : '📅 Study plan for today'}
                 </button>
+
+                {/* 5. Formulas & Solved Problems */}
                 <button
                   type="button"
                   onClick={() => handleSendChat(language === 'ta'
-                    ? `இந்த தலைப்பிற்கான சுருக்கமான 2-மதிப்பெண் வரையறைகள் மற்றும் 3-மதிப்பெண் விளக்கங்களை தமிழில் தருக: ${geminiData?.chapter_title || scan?.chapter_title || 'இந்த தலைப்பு'}`
-                    : `Give concise 2-mark definitions and 3-mark concept breakdowns for: ${geminiData?.chapter_title || scan?.chapter_title || 'this topic'}`)}
+                    ? `இந்த பாடத்திற்கான அனைத்து முக்கிய ஃபார்முலாக்கள் மற்றும் மாதிரி தீர்க்கப்பட்ட கணக்குகளை தாருங்கள்: ${geminiData?.chapter_title || scan?.chapter_title || 'இந்த தலைப்பு'}`
+                    : `Provide all governing formulas and step-by-step solved numerical problems for: ${geminiData?.chapter_title || scan?.chapter_title || 'this topic'}`)}
                   disabled={chatLoading}
                   className="rounded-lg border border-emerald-200 bg-emerald-50/80 hover:bg-emerald-100 px-2.5 py-1 text-[11px] font-semibold text-emerald-900 transition-all cursor-pointer flex items-center gap-1 shadow-2xs"
                 >
-                  <BookOpen className="h-3 w-3 text-emerald-600" />
-                  {language === 'ta' ? '📖 2 & 3 மதிப்பெண் வரையறைகள்' : '📖 2 & 3-Mark Definitions'}
+                  <Terminal className="h-3 w-3 text-emerald-600" />
+                  {language === 'ta' ? '📐 முக்கிய ஃபார்முலாக்கள் & கணக்கீடுகள்' : '📐 Formulas & Solved Problems'}
                 </button>
+
+                {/* 6. Make this as PDF/notes */}
                 <button
                   type="button"
                   onClick={() => handleSendChat(language === 'ta'
-                    ? `இந்த தலைப்பிற்கான முழுமையான கணினி நிரல் மற்றும் அதன் இயக்க வெளியீட்டை விளக்கத்துடன் தருக: ${geminiData?.chapter_title || scan?.chapter_title || 'இந்த தலைப்பு'}`
-                    : `Provide complete clean compilable programming code with comments and exact terminal execution output for: ${geminiData?.chapter_title || scan?.chapter_title || 'this topic'}`)}
+                    ? `இந்த தலைப்பிற்கான முழுமையான குறிப்புகளை தேர்வில் அப்படியே எழுதக்கூடிய வடிவில் முழு நோட்ஸாக தாருங்கள்: ${geminiData?.chapter_title || scan?.chapter_title || 'இந்த தலைப்பு'}`
+                    : `Format the complete notes for this topic into a ready-to-study exam revision note sheet: ${geminiData?.chapter_title || scan?.chapter_title || 'this topic'}`)}
                   disabled={chatLoading}
-                  className="rounded-lg border border-teal-200 bg-teal-50/80 hover:bg-teal-100 px-2.5 py-1 text-[11px] font-semibold text-teal-900 transition-all cursor-pointer flex items-center gap-1 shadow-2xs"
+                  className="rounded-lg border border-sky-200 bg-sky-50/80 hover:bg-sky-100 px-2.5 py-1 text-[11px] font-semibold text-sky-900 transition-all cursor-pointer flex items-center gap-1 shadow-2xs"
                 >
-                  <Code className="h-3 w-3 text-teal-600" />
-                  {language === 'ta' ? '💻 நிரல் & வெளியீடு' : '💻 Code & Output'}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleSendChat(language === 'ta'
-                    ? `இந்த தலைப்பிற்கான விரிவான செயல்முறை விளக்கப்படம் (flowchart/diagram) வரைக: ${geminiData?.chapter_title || scan?.chapter_title || 'இந்த தலைப்பு'}`
-                    : `Draw a clean flowchart / diagram for: ${geminiData?.chapter_title || scan?.chapter_title || 'this topic'}`)}
-                  disabled={chatLoading}
-                  className="rounded-lg border border-cyan-200 bg-cyan-50/80 hover:bg-cyan-100 px-2.5 py-1 text-[11px] font-semibold text-cyan-900 transition-all cursor-pointer flex items-center gap-1 shadow-2xs"
-                >
-                  <Layers className="h-3 w-3 text-cyan-600" />
-                  {language === 'ta' ? '🎨 செயல்முறை விளக்கப்படம்' : '🎨 Flowchart'}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleSendChat(language === 'ta'
-                    ? `கொடுக்கப்பட்ட விவரங்கள், சூத்திரம், படிமுறை கணக்கீடு மற்றும் இறுதி விடையுடன் கணக்கை முழுமையாக தீர்க்கவும்: ${geminiData?.chapter_title || scan?.chapter_title || 'இந்த தலைப்பு'}`
-                    : `Solve the mathematical problem or equation with Given Data, Formula/Approach, Step-by-Step Calculation, and Final Answer in clean Unicode for: ${geminiData?.chapter_title || scan?.chapter_title || 'this topic'}`)}
-                  disabled={chatLoading}
-                  className="rounded-lg border border-violet-200 bg-violet-50/80 hover:bg-violet-100 px-2.5 py-1 text-[11px] font-semibold text-violet-900 transition-all cursor-pointer flex items-center gap-1 shadow-2xs"
-                >
-                  <Calculator className="h-3 w-3 text-violet-600" />
-                  {language === 'ta' ? '📐 கணக்கு படிமுறைத் தீர்வு' : '📐 Solve Sum Step-by-Step'}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleSendChat(language === 'ta'
-                    ? `AVL Tree மற்றும் அதன் சுழற்சி விதிகளை (rotation rules) படத்துடன் தமிழில் விளக்குக.`
-                    : `Show the visual tree structure and ASCII/Mermaid diagram with balance factor calculations and rotation rules for: AVL Tree`)}
-                  disabled={chatLoading}
-                  className="rounded-lg border border-teal-200 bg-teal-50/80 hover:bg-teal-100 px-2.5 py-1 text-[11px] font-semibold text-teal-900 transition-all cursor-pointer flex items-center gap-1 shadow-2xs"
-                >
-                  <Layers className="h-3 w-3 text-teal-600" />
-                  {language === 'ta' ? '🌳 மர அமைப்பு & சுழற்சிகள்' : '🌳 Tree & AVL Rotations'}
+                  <Layers className="h-3 w-3 text-sky-600" />
+                  {language === 'ta' ? '📄 இந்த விடையை PDF/நோட்ஸ் ஆக்குங்கள்' : '📄 Make this as PDF/notes'}
                 </button>
               </div>
-            </div>
-
-            {/* Chat Messages Feed */}
-            <div className="space-y-3 max-h-[460px] overflow-y-auto pr-1 rounded-2xl bg-stone-50/70 p-3 border border-stone-200/80">
-              {chatMessages.map((msg) => (
-                <div
-                  key={msg.id}
-                  className={`flex gap-2 ${msg.sender === 'user' ? 'justify-end' : 'justify-start'}`}
-                >
-                  {msg.sender === 'gemini' && (
-                    <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-teal-700 text-white shadow-2xs text-[10px] font-bold mt-1">
-                      <Bot className="h-3.5 w-3.5" />
-                    </div>
-                  )}
-
-                  <div
-                    className={`max-w-[88%] rounded-2xl p-3 shadow-2xs text-xs leading-relaxed ${
-                      msg.sender === 'user'
-                        ? 'bg-gradient-to-r from-teal-700 to-indigo-700 text-white rounded-tr-xs'
-                        : 'bg-white border border-stone-200 text-stone-800 rounded-tl-xs'
-                    }`}
-                  >
-                    <div className="flex items-center justify-between gap-2 mb-1 pb-1 border-b border-black/5">
-                      <span className="font-bold text-[10px] opacity-75">
-                        {msg.sender === 'user'
-                          ? (language === 'ta' ? 'நீங்கள்' : 'You')
-                          : (language === 'ta' ? 'AI கல்வி உதவியாளர்' : 'AI Helper')}
-                      </span>
-                      <span className="text-[9px] opacity-60">{msg.timestamp}</span>
-                    </div>
-
-                    <div className="font-sans">
-                      {msg.imageUrl && (
-                        <div className="mb-2 overflow-hidden rounded-xl border border-white/20 bg-black/10">
-                          <img
-                            src={msg.imageUrl}
-                            alt="Attached Question"
-                            className="max-h-48 w-full object-cover rounded-lg cursor-pointer hover:opacity-90 transition-opacity"
-                            onClick={() => window.open(msg.imageUrl, '_blank')}
-                          />
-                          {msg.attachmentName && (
-                            <p className="px-2 py-1 text-[10px] text-white/90 font-medium truncate bg-black/20">
-                              📎 {msg.attachmentName}
-                            </p>
-                          )}
-                        </div>
-                      )}
-                      {msg.sender === 'gemini' ? (
-                        renderFormattedChatMessage(
-                          msg.id === 'welcome' && language === 'ta'
-                            ? 'வணக்கம்! நான் உங்கள் EduMind AI கல்வி உதவியாளர். உங்களுக்கு தேவையான வரையறைகள், 8-மதிப்பெண் விளக்கங்கள், 12-மதிப்பெண் கட்டுரைகள் அல்லது விளக்கப்படங்களை என்னிடம் கேட்கலாம்!'
-                            : msg.text
-                        )
-                      ) : (
-                        <div className="whitespace-pre-wrap">{msg.text}</div>
-                      )}
-                    </div>
-
-                    {msg.sender === 'gemini' && (
-                      <div className="mt-2 pt-1 border-t border-stone-100 flex items-center justify-end">
-                        <button
-                          type="button"
-                          onClick={() => handleCopyText(msg.text, msg.id)}
-                          className="text-[10px] font-semibold text-stone-500 hover:text-teal-700 flex items-center gap-1 transition-colors cursor-pointer"
-                        >
-                          {copiedCodeId === msg.id ? <Check className="h-3 w-3 text-emerald-600" /> : <Copy className="h-3 w-3" />}
-                          {copiedCodeId === msg.id ? (language === 'ta' ? 'நகலெடுக்கப்பட்டது' : 'Copied') : (language === 'ta' ? 'நகலெடு' : 'Copy')}
-                        </button>
-                      </div>
-                    )}
-                  </div>
-
-                  {msg.sender === 'user' && (
-                    <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-amber-500 text-ink shadow-2xs text-[10px] font-bold mt-1">
-                      <User className="h-3.5 w-3.5" />
-                    </div>
-                  )}
-                </div>
-              ))}
-
-              {chatLoading && (
-                <div className="flex items-center gap-2 text-teal-800 font-semibold text-xs py-1.5 animate-pulse">
-                  <Loader2 className="h-4 w-4 animate-spin text-teal-700" />
-                  {language === 'ta' ? 'பாடத்திட்டத்தை பகுப்பாய்வு செய்து விடை தயாரிக்கிறது…' : 'Analyzing syllabus and generating answer…'}
-                </div>
-              )}
-
-              {chatError && (
-                <div className="rounded-xl border border-rose-200 bg-rose-50 p-2.5 text-xs text-rose-800 flex items-center justify-between gap-2">
-                  <span>{chatError}</span>
-                  <button
-                    type="button"
-                    onClick={() => handleSendChat(undefined, true)}
-                    disabled={chatLoading}
-                    className="text-[11px] font-bold text-rose-900 bg-rose-100 hover:bg-rose-200 px-2.5 py-1 rounded-md cursor-pointer transition-colors disabled:opacity-50"
-                  >
-                    {language === 'ta' ? 'மீண்டும் முயற்சி' : 'Retry'}
-                  </button>
-                </div>
-              )}
-
-              <div ref={chatMessagesEndRef} />
             </div>
 
             {/* Multi-Language Speech Selector & Live Recording Indicator */}
@@ -2447,7 +1835,7 @@ export function StudyPage({ id }: StudyPageProps) {
                       : isListening
                       ? `Listening in ${MIC_LANGUAGES.find((l) => l.code === micLang)?.label}... Click Stop when done.`
                       : language === 'ta'
-                      ? 'கேள்வி அல்லது படம் கேட்கவும்...'
+                      ? 'ஏதேனும் கேள்வி கேளுங்கள், அல்லது படத்தை இணைக்கவும்...'
                       : 'Ask any question, or attach photo...'
                   }
                   className="input flex-1 text-xs py-2.5 px-3"
