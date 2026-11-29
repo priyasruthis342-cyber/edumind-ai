@@ -21,6 +21,8 @@ import {
   type Question12Mark
 } from '@/lib/geminiApi';
 import type { Scan, LanguageCode } from '@/types';
+import { HandwrittenNotebookAnswer, safeString } from '@/components/HandwrittenNotebookAnswer';
+import { CardErrorBoundary } from '@/components/CardErrorBoundary';
 
 interface StudyPageProps {
   id: string;
@@ -1196,14 +1198,16 @@ export function StudyPage({ id }: StudyPageProps) {
                           {/* Collapsible Answer Content */}
                           {isExpanded && (
                             <div className="mt-3 pt-3 border-t border-stone-200 animate-fade-up">
-                              <HandwrittenNotebookAnswer
-                                questionTitle={q.question}
-                                answer={q.answer}
-                                markType={q.markType}
-                                language={language}
-                                onCopy={(code) => handleCopyText(code, ansKey)}
-                                noteStyle={noteStyle}
-                              />
+                              <CardErrorBoundary isTamil={language === 'ta'}>
+                                <HandwrittenNotebookAnswer
+                                  questionTitle={q.question}
+                                  answer={q.answer}
+                                  markType={q.markType}
+                                  language={language}
+                                  onCopy={(code) => handleCopyText(code, ansKey)}
+                                  noteStyle={noteStyle}
+                                />
+                              </CardErrorBoundary>
                             </div>
                           )}
                         </div>
@@ -1256,10 +1260,12 @@ export function StudyPage({ id }: StudyPageProps) {
                             </button>
 
                             {isExpanded && (
-                              <div className="rounded-xl bg-stone-50 border border-stone-200 p-3.5 text-xs leading-relaxed text-stone-800 font-medium mt-3 animate-fade-up">
-                                <span className="font-bold text-teal-900">{language === 'ta' ? 'விடைக்குறிப்பு:' : 'Crisp Answer:'} </span>
-                                {q.answer}
-                              </div>
+                              <CardErrorBoundary isTamil={language === 'ta'}>
+                                <div className="rounded-xl bg-stone-50 border border-stone-200 p-3.5 text-xs leading-relaxed text-stone-800 font-medium mt-3 animate-fade-up">
+                                  <span className="font-bold text-teal-900">{language === 'ta' ? 'விடைக்குறிப்பு:' : 'Crisp Answer:'} </span>
+                                  {typeof q.answer === 'string' ? q.answer : safeString(q.answer)}
+                                </div>
+                              </CardErrorBoundary>
                             )}
                           </div>
                         </div>
@@ -1313,10 +1319,12 @@ export function StudyPage({ id }: StudyPageProps) {
                             </button>
 
                             {isExpanded && (
-                              <div className="rounded-xl bg-teal-50/60 border border-teal-200 p-3.5 text-xs leading-relaxed text-stone-800 font-medium mt-3 animate-fade-up">
-                                <span className="font-bold text-teal-900">{language === 'ta' ? 'விடைக்குறிப்பு:' : 'Core Explanation:'} </span>
-                                {q.answer}
-                              </div>
+                              <CardErrorBoundary isTamil={language === 'ta'}>
+                                <div className="rounded-xl bg-teal-50/60 border border-teal-200 p-3.5 text-xs leading-relaxed text-stone-800 font-medium mt-3 animate-fade-up">
+                                  <span className="font-bold text-teal-900">{language === 'ta' ? 'விடைக்குறிப்பு:' : 'Core Explanation:'} </span>
+                                  {typeof q.answer === 'string' ? q.answer : safeString(q.answer)}
+                                </div>
+                              </CardErrorBoundary>
                             )}
                           </div>
                         </div>
@@ -1383,7 +1391,9 @@ export function StudyPage({ id }: StudyPageProps) {
 
                             {isExpanded && (
                               <div className="mt-3 pt-3 border-t border-indigo-100 animate-fade-up">
-                                <HandwrittenNotebookAnswer questionTitle={q.question} answer={q.answer} markType="8" language={language} onCopy={(code) => handleCopyText(code, ansKey)} noteStyle={noteStyle} />
+                                <CardErrorBoundary isTamil={language === 'ta'}>
+                                  <HandwrittenNotebookAnswer questionTitle={q.question} answer={q.answer} markType="8" language={language} onCopy={(code) => handleCopyText(code, ansKey)} noteStyle={noteStyle} />
+                                </CardErrorBoundary>
                               </div>
                             )}
                           </div>
@@ -1448,14 +1458,16 @@ export function StudyPage({ id }: StudyPageProps) {
                             </button>
 
                             {isExpanded && (
-                              <HandwrittenNotebookAnswer
-                                questionTitle={q.question}
-                                answer={q.answer}
-                                markType="12"
-                                language={language}
-                                onCopy={(code) => handleCopyText(code, ansKey)}
-                                noteStyle={noteStyle}
-                              />
+                              <CardErrorBoundary isTamil={language === 'ta'}>
+                                <HandwrittenNotebookAnswer
+                                  questionTitle={q.question}
+                                  answer={q.answer}
+                                  markType="12"
+                                  language={language}
+                                  onCopy={(code) => handleCopyText(code, ansKey)}
+                                  noteStyle={noteStyle}
+                                />
+                              </CardErrorBoundary>
                             )}
                           </div>
                         </div>
@@ -1693,6 +1705,108 @@ export function StudyPage({ id }: StudyPageProps) {
                   {language === 'ta' ? '📄 இந்த விடையை PDF/நோட்ஸ் ஆக்குங்கள்' : '📄 Make this as PDF/notes'}
                 </button>
               </div>
+            </div>
+
+            {/* Chat Messages Feed */}
+            <div className="space-y-3 max-h-[460px] overflow-y-auto pr-1 rounded-2xl bg-stone-50/70 p-3 border border-stone-200/80">
+              {chatMessages.map((msg) => (
+                <div
+                  key={msg.id}
+                  className={`flex gap-2 ${msg.sender === 'user' ? 'justify-end' : 'justify-start'}`}
+                >
+                  {msg.sender === 'gemini' && (
+                    <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-teal-700 text-white shadow-2xs text-[10px] font-bold mt-1">
+                      <Bot className="h-3.5 w-3.5" />
+                    </div>
+                  )}
+
+                  <div
+                    className={`max-w-[88%] rounded-2xl p-3 shadow-2xs text-xs leading-relaxed ${
+                      msg.sender === 'user'
+                        ? 'bg-gradient-to-r from-teal-700 to-indigo-700 text-white rounded-tr-xs'
+                        : 'bg-white border border-stone-200 text-stone-800 rounded-tl-xs'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-2 mb-1 pb-1 border-b border-black/5">
+                      <span className="font-bold text-[10px] opacity-75">
+                        {msg.sender === 'user'
+                          ? (language === 'ta' ? 'நீங்கள்' : 'You')
+                          : (language === 'ta' ? 'AI கல்வி உதவியாளர்' : 'AI Helper')}
+                      </span>
+                      <span className="text-[9px] opacity-60">{msg.timestamp}</span>
+                    </div>
+
+                    <div className="font-sans">
+                      {msg.imageUrl && (
+                        <div className="mb-2 overflow-hidden rounded-xl border border-white/20 bg-black/10">
+                          <img
+                            src={msg.imageUrl}
+                            alt="Attached Question"
+                            className="max-h-48 w-full object-cover rounded-lg cursor-pointer hover:opacity-90 transition-opacity"
+                            onClick={() => window.open(msg.imageUrl, '_blank')}
+                          />
+                          {msg.attachmentName && (
+                            <p className="px-2 py-1 text-[10px] text-white/90 font-medium truncate bg-black/20">
+                              📎 {msg.attachmentName}
+                            </p>
+                          )}
+                        </div>
+                      )}
+                      {msg.sender === 'gemini' ? (
+                        renderFormattedChatMessage(
+                          msg.id === 'welcome' && language === 'ta'
+                            ? 'வணக்கம்! நான் உங்கள் EduMind AI கல்வி உதவியாளர். உங்களுக்கு தேவையான வரையறைகள், 8-மதிப்பெண் விளக்கங்கள், 12-மதிப்பெண் கட்டுரைகள் அல்லது விளக்கப்படங்களை என்னிடம் கேட்கலாம்!'
+                            : msg.text
+                        )
+                      ) : (
+                        <div className="whitespace-pre-wrap">{msg.text}</div>
+                      )}
+                    </div>
+
+                    {msg.sender === 'gemini' && (
+                      <div className="mt-2 pt-1 border-t border-stone-100 flex items-center justify-end">
+                        <button
+                          type="button"
+                          onClick={() => handleCopyText(msg.text, msg.id)}
+                          className="text-[10px] font-semibold text-stone-500 hover:text-teal-700 flex items-center gap-1 transition-colors cursor-pointer"
+                        >
+                          {copiedCodeId === msg.id ? <Check className="h-3 w-3 text-emerald-600" /> : <Copy className="h-3 w-3" />}
+                          {copiedCodeId === msg.id ? (language === 'ta' ? 'நகலெடுக்கப்பட்டது' : 'Copied') : (language === 'ta' ? 'நகலெடு' : 'Copy')}
+                        </button>
+                      </div>
+                    )}
+                  </div>
+
+                  {msg.sender === 'user' && (
+                    <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-amber-500 text-ink shadow-2xs text-[10px] font-bold mt-1">
+                      <User className="h-3.5 w-3.5" />
+                    </div>
+                  )}
+                </div>
+              ))}
+
+              {chatLoading && (
+                <div className="flex items-center gap-2 text-teal-800 font-semibold text-xs py-2 px-3 rounded-xl bg-teal-50 border border-teal-200 animate-pulse">
+                  <Loader2 className="h-4 w-4 animate-spin text-teal-700" />
+                  <span>{language === 'ta' ? 'AI கல்வி உதவியாளர் சிந்திக்கிறார்…' : 'AI Helper is thinking…'}</span>
+                </div>
+              )}
+
+              {chatError && (
+                <div className="rounded-xl border border-rose-200 bg-rose-50 p-2.5 text-xs text-rose-800 flex items-center justify-between gap-2">
+                  <span>{chatError}</span>
+                  <button
+                    type="button"
+                    onClick={() => handleSendChat(undefined, true)}
+                    disabled={chatLoading}
+                    className="text-[11px] font-bold text-rose-900 bg-rose-100 hover:bg-rose-200 px-2.5 py-1 rounded-md cursor-pointer transition-colors disabled:opacity-50"
+                  >
+                    {language === 'ta' ? 'மீண்டும் முயற்சி' : 'Retry'}
+                  </button>
+                </div>
+              )}
+
+              <div ref={chatMessagesEndRef} />
             </div>
 
             {/* Multi-Language Speech Selector & Live Recording Indicator */}

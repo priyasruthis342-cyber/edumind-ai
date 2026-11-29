@@ -334,31 +334,39 @@ CRITICAL DIRECTIVE 2: DYNAMIC SUBJECT RELEVANCE & ZERO UNWANTED CODING:
 
 STRICT ANNA UNIVERSITY EXAM PATTERN & ANSWER PRESENTATION GUIDELINES:
 1. 2-MARK QUESTIONS (Part A standard - 5 Questions):
-   - Strict definition + 2-3 essential key points or formula with unit/example. Concise, direct, and accurate. No fluff.
+   - Exact length: 50 to 60 words.
+   - Strict formal definition + 1 essential key point or formula with unit/example. Concise, direct, and accurate.
    - Mark weightage: 2 stars (⭐⭐) with priority tag.
 
 2. 3-MARK QUESTIONS (Part A / B conceptual bridge - 4 Questions):
-   - Core definition + 3-4 distinct key points, characteristics, applications or short diagram note (slightly more detailed than 2-marks).
+   - Exact length: 120 to 150 words.
+   - Core definition + 3 distinct headed points + 1 concrete mini-example or formula application.
    - Mark weightage: 2 stars (⭐⭐) with priority tag.
 
 3. 8-MARK STRUCTURED ESSAY QUESTIONS (Part B University Standard - 4 Questions):
-   - The AI must generate 8-mark answers strictly formatted for university exams (approx. 1 page length):
-     * definition: Highlighted  statement and core academic explanation.
-     * architecture_structure: Detailed Architecture / Structure, node/component breakdown, memory layout, and reference pointers.
-     * operations: Core Operations / Working mechanisms with step-by-step algorithms or principles.
+   - Exact length: 600 to 700 words (equivalent to 2 full handwritten notebook pages).
+   - Must cover: Introduction & formal definition, at least 5 headed points / structural breakdown, one table or ASCII/Mermaid diagram, example or formula with units, advantages & limitations, and conclusion.
+   - CRITICAL: Do NOT write placeholder tags like "" or "**Diagram:** ".
+   - Schema fields:
+     * definition: Formal academic definition, conceptual origin, and scope (~100 words).
+     * architecture_structure: In-depth structural components, taxonomy, and diagram description (~180 words).
+     * operations: Step-by-step mechanisms, working principles, formulas, and process flow (~200 words).
      * program_code: ${isCodingSubject ? 'Clean, properly indented compilable C++/Java code implementation with descriptive comments.' : 'Empty string "" (do not generate code for theory subjects).'}
      * program_output: ${isCodingSubject ? 'Exact terminal execution output.' : 'Empty string "" (do not generate output for theory subjects).'}
-     * advantages_disadvantages: Clear comparison of advantages & disadvantages and university exam usage summary.
+     * advantages_disadvantages: Real-world advantages, operational boundaries/limitations, and exam summary (~150 words).
    - Mark weightage: 3 stars (⭐⭐⭐) with priority tag.
 
 4. 12-MARK COMPREHENSIVE UNIVERSITY ESSAY QUESTIONS (Part C full 12/12 scoring model - 2 Questions):
-   - Comprehensive university essay standard (~1.5 pages equivalent of detail each) strictly following the 7-Part University Exam Sheet Standard:
-     • Section 1: Introduction & Core Definition (Detailed academic background and )
-     • Section 2: Architectural Scope & Types/Categories (Detailed breakdown of ALL types with title, definition, and mechanism for each type + **Diagram:** )
-     • Section 3: Concrete Example & Real-world Relevance (Industrial applications: Netflix, Linux Kernel, Database engines, etc.)
+   - Exact length: 900 to 1100 words (equivalent to 2 to 3 full handwritten notebook pages).
+   - Must cover: Comprehensive introduction, exhaustive sub-headings with explanations, 1-2 labelled diagram outlines, comparison table, solved example or numerical sum, formulas, applications, advantages & limitations, and exam presentation strategy.
+   - CRITICAL: Never write placeholder tags like "" or "**Diagram:** ".
+   - Schema fields:
+     • introduction: Comprehensive historical/academic background and formal definition (~150 words).
+     • architecture_types: Exhaustive breakdown of ALL types and categories with titles and mechanisms (~250 words).
+     • concrete_example: Real-world industrial context, practical case studies, and engineering examples (~180 words).
      ${codingOrTheorySection}
-     • Section 6: Numerical / Worked-out Example Problem or In-depth Analytical Derivation
-     • Section 7: Advantages, Disadvantages & Time/Space Complexity / Theoretical Summary
+     • numerical_problem: Numerical problem statement, formula, step-by-step calculation, and final result (~200 words).
+     • tradeoffs_complexity: Comparison table, trade-offs, advantages, limitations, and score-maximizing summary (~150 words).
    - Mark weightage: 3 stars (⭐⭐⭐) with priority tag.
 
 TOTAL QUESTIONS REQUIRED: Exactly 15 high-yield exam questions (5 x 2-mark, 4 x 3-mark, 4 x 8-mark, 2 x 12-mark).
@@ -389,12 +397,12 @@ Schema:
       "importance_stars": 3,
       "priority_tag": "${prioritySample8}",
       "answer": {
-        "definition": "1. Definition: Formal highlighted  statement and concept background.",
-        "architecture_structure": "2. Architecture & Structure: Detailed component breakdown, memory layout, and reference diagram description.",
-        "operations": "3. Operations & Mechanisms: Step-by-step working principles or operational workflow.",
-        "program_code": ${isCodingSubject ? '"// 4. Clean Code Implementation"' : '""'},
-        "program_output": ${isCodingSubject ? '"5. Exact Terminal Output"' : '""'},
-        "advantages_disadvantages": "6. Advantages & Disadvantages: Clear bullet points and exam summary."
+        "definition": "Formal concept definition and theoretical background.",
+        "architecture_structure": "Detailed component breakdown and structural relationships.",
+        "operations": "Step-by-step working mechanisms and operational workflow.",
+        "program_code": ${isCodingSubject ? '"// Clean Code Implementation"' : '""'},
+        "program_output": ${isCodingSubject ? '"Exact Terminal Output"' : '""'},
+        "advantages_disadvantages": "Clear bullet points of advantages, limitations, and exam summary."
       }
     },
     {
@@ -403,12 +411,12 @@ Schema:
       "importance_stars": 3,
       "priority_tag": "⭐⭐⭐ High-Scoring Structured Essay",
       "answer": {
-        "definition": "1. Definition: Formal ",
-        "architecture_structure": "2. Architecture & Structure: Detailed structure and layout.",
-        "operations": "3. Operations & Mechanisms: Algorithmic or theoretical steps.",
-        "program_code": ${isCodingSubject ? '"// 4. Clean Code Implementation"' : '""'},
-        "program_output": ${isCodingSubject ? '"5. Exact Terminal Output"' : '""'},
-        "advantages_disadvantages": "6. Advantages & Disadvantages"
+        "definition": "Formal concept definition.",
+        "architecture_structure": "Detailed structure and layout.",
+        "operations": "Algorithmic or theoretical steps.",
+        "program_code": ${isCodingSubject ? '"// Clean Code Implementation"' : '""'},
+        "program_output": ${isCodingSubject ? '"Exact Terminal Output"' : '""'},
+        "advantages_disadvantages": "Advantages & Disadvantages"
       }
     },
     {
@@ -417,12 +425,12 @@ Schema:
       "importance_stars": 3,
       "priority_tag": "⭐⭐⭐ Repeated Analytical Problem",
       "answer": {
-        "definition": "1. Definition: Formal ",
-        "architecture_structure": "2. Architecture & Structure: Detailed structure and layout.",
-        "operations": "3. Operations: Algorithmic steps and complexity.",
-        "program_code": "// 4. Clean Code Implementation with proper indentation",
-        "program_output": "5. Exact Terminal Output",
-        "advantages_disadvantages": "6. Advantages & Disadvantages"
+        "definition": "Formal definition.",
+        "architecture_structure": "Detailed structure and layout.",
+        "operations": "Algorithmic steps and complexity.",
+        "program_code": "// Clean Code Implementation with proper indentation",
+        "program_output": "Exact Terminal Output",
+        "advantages_disadvantages": "Advantages & Disadvantages"
       }
     },
     {
@@ -431,12 +439,12 @@ Schema:
       "importance_stars": 3,
       "priority_tag": "⭐⭐⭐ Architectural Mechanism",
       "answer": {
-        "definition": "1. Definition: Formal ",
-        "architecture_structure": "2. Architecture & Structure: Detailed structure and layout.",
-        "operations": "3. Operations: Algorithmic steps and complexity.",
-        "program_code": "// 4. Clean Code Implementation with proper indentation",
-        "program_output": "5. Exact Terminal Output",
-        "advantages_disadvantages": "6. Advantages & Disadvantages"
+        "definition": "Formal definition.",
+        "architecture_structure": "Detailed structure and layout.",
+        "operations": "Algorithmic steps and complexity.",
+        "program_code": "// Clean Code Implementation with proper indentation",
+        "program_output": "Exact Terminal Output",
+        "advantages_disadvantages": "Advantages & Disadvantages"
       }
     }
   ],
@@ -447,13 +455,13 @@ Schema:
       "importance_stars": 3,
       "priority_tag": "⭐⭐⭐ High Frequency University Master Essay (12/12)",
       "answer": {
-        "introduction": "1. Introduction & Core Definition: Detailed background and  statement.",
-        "architecture_types": "2. Architectural Scope & Types/Categories: Detailed breakdown with bold titles, definitions for each type, and **Diagram:** .",
-        "concrete_example": "3. Concrete Example & Real-world Relevance: Real-world industrial context and use-cases.",
-        "program_code": "// 4. Full Clean Programming Code (Java/C++)\npublic class Solution {\n    // Code...\n}",
-        "program_output": "5. Exact Program Output:\n[Execution Terminal Output]",
-        "numerical_problem": "6. Numerical/Example Problem & Worked-out Solution: Problem statement, formula, calculation steps, and final result.",
-        "tradeoffs_complexity": "7. Advantages, Disadvantages & Time/Space Complexity: Advantages, disadvantages, Time: O(...) and Space: O(...)"
+        "introduction": "Detailed academic background and core definition.",
+        "architecture_types": "Comprehensive breakdown with bold titles, definitions for each type, and structural diagram flow.",
+        "concrete_example": "Real-world industrial context and use-cases.",
+        "program_code": "// Full Clean Programming Code (Java/C++)\npublic class Solution {\n    // Code...\n}",
+        "program_output": "Exact Program Output:\n[Execution Terminal Output]",
+        "numerical_problem": "Problem statement, formula, calculation steps, and final result.",
+        "tradeoffs_complexity": "Advantages, disadvantages, Time: O(...) and Space: O(...)"
       }
     },
     {
@@ -462,13 +470,13 @@ Schema:
       "importance_stars": 3,
       "priority_tag": "⭐⭐⭐ High Frequency University Master Essay (12/12)",
       "answer": {
-        "introduction": "1. Introduction & Core Definition: Detailed background and  statement.",
-        "architecture_types": "2. Architectural Scope & Types/Categories: Detailed breakdown with bold titles, definitions for each type, and **Diagram:** .",
-        "concrete_example": "3. Concrete Example & Real-world Relevance: Real-world industrial context and use-cases.",
-        "program_code": "// 4. Full Clean Programming Code (Java/C++)\npublic class Solution2 {\n    // Code...\n}",
-        "program_output": "5. Exact Program Output:\n[Execution Terminal Output]",
-        "numerical_problem": "6. Numerical/Example Problem & Worked-out Solution: Problem statement, formula, calculation steps, and final result.",
-        "tradeoffs_complexity": "7. Advantages, Disadvantages & Time/Space Complexity: Advantages, disadvantages, Time: O(...) and Space: O(...)"
+        "introduction": "Detailed academic background and core definition.",
+        "architecture_types": "Comprehensive breakdown with bold titles, definitions for each type, and structural diagram flow.",
+        "concrete_example": "Real-world industrial context and use-cases.",
+        "program_code": "// Full Clean Programming Code (Java/C++)\npublic class Solution2 {\n    // Code...\n}",
+        "program_output": "Exact Program Output:\n[Execution Terminal Output]",
+        "numerical_problem": "Problem statement, formula, calculation steps, and final result.",
+        "tradeoffs_complexity": "Advantages, disadvantages, Time: O(...) and Space: O(...)"
       }
     }
   ]
@@ -1169,6 +1177,7 @@ ${effectiveContext ? `SYLLABUS / CHAPTER CONTEXT (BACKGROUND REFERENCE ONLY - DO
 
     if (!reply || !reply.trim()) {
       const qLower = query.toLowerCase();
+      const isGreeting = /^(hi|hello|hey|vanakkam|வணக்கம்|ஹலோ|hai|greetings|good\s*(morning|afternoon|evening))\b/i.test(query.trim());
       const wantsOnlyNames = /நேம் மட்டும்|டெஃபினிஷன்லாம் எதுவும் வேண்டாம்|டெபனிஷன் வேண்டாம்|only names|names only|no definitions?|without definition/i.test(qLower);
       const wantsOnlyTypes = wantsOnlyNames || /only\s*types?|types?\s*only|give me (a )?only types?|just\s*types?|list\s*types?|types\s*list|டைப் மட்டும்|பாயிண்ட் பாயிண்ட்டா/i.test(qLower);
       const wantsTypes = wantsOnlyTypes || /type|category|categories|kinds|டைப்/i.test(qLower);
@@ -1184,7 +1193,11 @@ ${effectiveContext ? `SYLLABUS / CHAPTER CONTEXT (BACKGROUND REFERENCE ONLY - DO
       const wantsOnlyCode = /only\s*code|code\s*only|just\s*code|give me (a )?only code/i.test(qLower);
       const wantsOnlyExample = /only\s*example|just (an? )?example/i.test(qLower);
 
-      if (wantsOnlyTypes && wantsEventHandling) {
+      if (isGreeting) {
+        reply = isTamil
+          ? 'வணக்கம் மாணவரே! நான் உங்கள் EduMind AI கல்வி உதவியாளர். உங்களுக்கு தேவையான பாடக் குறிப்புகள், சூத்திரங்கள், 8/12-மதிப்பெண் விடை அமைப்புகள் அல்லது ஏதேனும் கணக்குகள் இருந்தால் தயங்காமல் கேளுங்கள், கற்றுக்கொள்ள நான் உதவுகிறேன்!'
+          : "Hello! I am EduMind AI, your personal study assistant. How can I help with your studies today? You can ask me to explain any topic, solve a math problem, summarize 8/12-mark exam notes, or clarify difficult concepts!";
+      } else if (wantsOnlyTypes && wantsEventHandling) {
         if (wantsOnlyNames) {
           reply = `### 📂 Types of Event Handling (Names Only):
 

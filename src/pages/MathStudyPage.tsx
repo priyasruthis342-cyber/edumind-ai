@@ -13,6 +13,7 @@ import {
 import { extractTextFromFile, renderPdfFirstPageAsBase64 } from '@/lib/extractText';
 import { ErrorNotice } from '@/components/ui';
 import { MathWhiteboard } from '@/components/MathWhiteboard';
+import { CardErrorBoundary } from '@/components/CardErrorBoundary';
 
 // Quick preset high-yield math problems for instant 1-click learning
 const PRESET_MATH_QUESTIONS: Record<string, { label: string; question: string }[]> = {
@@ -792,15 +793,22 @@ export function MathStudyPage() {
 
       {/* ─────────────────────────────────────────────────────────────
           5. LIVE CLASSROOM WHITEBOARD SECTION
-          EXACTLY ONE WHITEBOARD IN THE DOM. NO SECOND OR PLACEHOLDER BOARD.
+          EXACTLY ONE WHITEBOARD IN THE DOM. PROTECTED BY CARD ERROR BOUNDARY.
       ───────────────────────────────────────────────────────────── */}
       {whiteboardLesson && (
         <div id="whiteboard-solution-area" className="w-full pt-6">
-          <MathWhiteboard
-            lesson={whiteboardLesson}
-            onUnderstood={() => {}}
-            language={selectedLanguage}
-          />
+          <CardErrorBoundary
+            isTamil={isTamilMode}
+            fallbackMessage="Could not display whiteboard teaching. Please click try again."
+            fallbackMessageTa="கரும்பலகை கற்பித்தலை ஏற்றுவதில் சிக்கல் ஏற்பட்டது. மீண்டும் முயற்சிக்கவும்."
+            onReset={() => handleSolveWithWhiteboard(false)}
+          >
+            <MathWhiteboard
+              lesson={whiteboardLesson}
+              onUnderstood={() => {}}
+              language={selectedLanguage}
+            />
+          </CardErrorBoundary>
         </div>
       )}
 

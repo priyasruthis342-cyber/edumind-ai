@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Award, CheckCircle2, Crown, Lock, Target, Moon, Sun, Sparkles,
   BookOpen, Flame, Camera, Info, Bell, BellOff, Clock, TrendingUp,
-  AlertCircle, RefreshCw, Compass, ArrowRight, CheckCircle
+  AlertCircle, RefreshCw, Compass, ArrowRight, CheckCircle, Play, Pause, RotateCcw, Check, Star
 } from 'lucide-react';
 import { useApp } from '@/context/useApp';
 import { listPlans, listQuizAttempts, listScans, getProfile } from '@/lib/data';
@@ -239,14 +239,132 @@ export function ProgressPage() {
     }
   });
 
-  // Selected Department / Class for Next Study Suggestions
-  const [selectedDept, setSelectedDept] = useState<string>(() => {
+  // User's Department chosen when entering the app (strictly filtered, zero dropdowns)
+  const userDeptKey = useMemo(() => {
     try {
-      return localStorage.getItem('edumind_selected_curriculum') || '12th_maths';
+      const stored = localStorage.getItem('edumind_user_dept') || localStorage.getItem('edumind_user_course');
+      if (stored) {
+        const norm = stored.toLowerCase();
+        for (const k of Object.keys(CURRICULUM_RECOMMENDATIONS)) {
+          if (norm.includes(k.toLowerCase()) || k.toLowerCase().includes(norm)) return k;
+        }
+        if (norm.includes('cse') || norm.includes('computer')) return 'be_cse';
+        if (norm.includes('it') || norm.includes('information')) return 'be_it';
+        if (norm.includes('ai') || norm.includes('data')) return 'be_aids';
+        if (norm.includes('ece') || norm.includes('electronics')) return 'be_ece';
+        if (norm.includes('mech')) return 'be_mech';
+        if (norm.includes('civil')) return 'be_civil';
+        if (norm.includes('10')) return '10th_std';
+        if (norm.includes('commerce')) return '12th_commerce';
+        if (norm.includes('12')) return '12th_science';
+        if (norm.includes('tnpsc')) return 'govt_tnpsc';
+        if (norm.includes('neet')) return 'neet_medical';
+      }
+      return localStorage.getItem('edumind_selected_curriculum') || 'be_cse';
     } catch {
-      return '12th_maths';
+      return 'be_cse';
+    }
+  }, []);
+
+  const activeCurriculum = CURRICULUM_RECOMMENDATIONS[userDeptKey] || CURRICULUM_RECOMMENDATIONS['be_cse'];
+
+  // Study Reminder Notification State
+  const [reminderEnabled, setReminderEnabled] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem('edumind_study_reminder_enabled') === 'true';
+    } catch {
+      return false;
     }
   });
+
+  const handleToggleReminder = () => {
+    const nextVal = !reminderEnabled;
+    setReminderEnabled(nextVal);
+    try {
+      localStorage.setItem('edumind_study_reminder_enabled', String(nextVal));
+    } catch {}
+  };
+
+  // Completed Tasks for today
+  const [completedTasks, setCompletedTasks] = useState<Record<string, boolean>>(() => {
+    try {
+      const stored = localStorage.getItem('edumind_completed_tasks_today');
+      return stored ? JSON.parse(stored) : {};
+    } catch {
+      return {};
+    }
+  });
+
+  // Study time spent today (in seconds)
+  const [studySecondsToday, setStudySecondsToday] = useState<number>(() => {
+    try {
+      const stored = localStorage.getItem('edumind_study_seconds_today');
+      return stored ? parseInt(stored, 10) : 0;
+    } catch {
+      return 0;
+    }
+  });
+
+  // Active Timer State
+  const [activeTimerTask, setActiveTimerTask] = useState<string | null>(null);
+  const [timerSecondsLeft, setTimerSecondsLeft] = useState<number>(0);
+  const [isTimerRunning, setIsTimerRunning] = useState<boolean>(false);
+  const [celebrationTaskId, setCelebrationTaskId] = useState<string | null>(null);
+
+  // Timer countdown ticker
+  useEffect(() => {
+    let interval: any = null;
+    if (isTimerRunning && timerSecondsLeft > 0) {
+      interval = setInterval(() => {
+        setTimerSecondsLeft((prev) => {
+          if (prev <= 1) {
+            setIsTimerRunning(false);
+            return 0;
+          }
+          return prev - 1;
+        });
+        setStudySecondsToday((prev) => {
+          const next = prev + 1;
+          try {
+            localStorage.setItem('edumind_study_seconds_today', String(next));
+          } catch {}
+          return next;
+        });
+      }, 1000);
+    }
+    return () => {
+      if (interval) clearInterval(interval);
+    };
+  }, [isTimerRunning, timerSecondsLeft]);
+
+  const handleStartTimer = (taskId: string, durationMinutes: number) => {
+    if (activeTimerTask === taskId) {
+      setIsTimerRunning((prev) => !prev);
+    } else {
+      setActiveTimerTask(taskId);
+      setTimerSecondsLeft(durationMinutes * 60);
+      setIsTimerRunning(true);
+    }
+  };
+
+  const handleResetTimer = (durationMinutes: number) => {
+    setIsTimerRunning(false);
+    setTimerSecondsLeft(durationMinutes * 60);
+  };
+
+  const handleToggleTaskComplete = (taskId: string) => {
+    const isNowDone = !completedTasks[taskId];
+    const updated = { ...completedTasks, [taskId]: isNowDone };
+    setCompletedTasks(updated);
+    try {
+      localStorage.setItem('edumind_completed_tasks_today', JSON.stringify(updated));
+    } catch {}
+
+    if (isNowDone) {
+      setCelebrationTaskId(taskId);
+      setTimeout(() => setCelebrationTaskId(null), 3500);
+    }
+  };
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -269,13 +387,6 @@ export function ProgressPage() {
     setDailyGoalTarget(target);
     try {
       localStorage.setItem('edumind_daily_goal_target', String(target));
-    } catch {}
-  };
-
-  const handleSelectDept = (deptKey: string) => {
-    setSelectedDept(deptKey);
-    try {
-      localStorage.setItem('edumind_selected_curriculum', deptKey);
     } catch {}
   };
 
@@ -364,7 +475,6 @@ export function ProgressPage() {
   const xpPercent = Math.round((level.fraction || 0) * 100);
 
   const studentName = profile?.display_name || "Priya Sruthi";
-  const activeCurriculum = CURRICULUM_RECOMMENDATIONS[selectedDept] || CURRICULUM_RECOMMENDATIONS['12th_maths'];
 
   // Conditional early returns are safe here because ALL hooks have been executed
   if (loading && !data) {
@@ -612,8 +722,9 @@ export function ProgressPage() {
         </section>
       </div>
 
-      {/* ── SECTION 2: WHAT TO STUDY NEXT (BASED ON SELECTED DEPARTMENT / CLASS) ── */}
+      {/* ── SECTION 2: WHAT TO STUDY NEXT (TASK-BASED WITH TIMERS & STRICT USER DEPT) ── */}
       <section className="rounded-3xl p-6 sm:p-8 bg-white border-2 border-indigo-200/90 shadow-lg space-y-6">
+        {/* Header: User's Enrolled Department/Class ONLY (Zero Dropdowns) */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-stone-200 pb-5">
           <div className="space-y-1.5">
             <div className="flex items-center gap-2">
@@ -624,96 +735,232 @@ export function ProgressPage() {
             </div>
             <p className="text-xs sm:text-sm text-stone-600 font-medium max-w-2xl">
               {language === 'ta'
-                ? 'உங்கள் வகுப்பு / பொறியியல் துறை / போட்டித் தேர்வைத் தேர்ந்தெடுத்து, அதிக மதிப்பெண் பெற்றுத்தரும் முக்கிய பாடப்பிரிவுகளைப் படியுங்கள்.'
-                : 'Select your class or department to view high-yield university & board exam chapters recommended next.'}
+                ? 'உங்கள் பாடத்திட்டத்திற்கான நேரலை பணிகளைத் தொடங்கி, டைமர் வைத்து படியுங்கள்.'
+                : 'Task-based study plan with timers based on your enrolled syllabus.'}
             </p>
           </div>
 
-          {/* Department / Class Selector Dropdown */}
-          <div className="flex items-center gap-2 shrink-0">
-            <label htmlFor="dept-select" className="text-xs font-bold text-indigo-950">
-              {language === 'ta' ? 'வகுப்பு / துறை:' : 'Class / Dept:'}
-            </label>
-            <select
-              id="dept-select"
-              value={selectedDept}
-              onChange={(e) => handleSelectDept(e.target.value)}
-              className="px-3.5 py-2 rounded-xl text-xs font-extrabold bg-indigo-50/80 border-2 border-indigo-300 text-indigo-950 shadow-xs focus:ring-2 focus:ring-indigo-500 cursor-pointer max-w-[240px] sm:max-w-xs"
-            >
-              {Object.entries(CURRICULUM_RECOMMENDATIONS).map(([key, item]) => (
-                <option key={key} value={key} className="bg-white text-stone-900 font-medium">
-                  {language === 'ta' ? item.ta : item.en}
-                </option>
-              ))}
-            </select>
+          {/* Active Department Badge (Strictly filtered, no dropdown) */}
+          <div className="flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-indigo-50 border border-indigo-200 text-xs font-bold text-indigo-950 shadow-2xs shrink-0">
+            <Award className="h-4 w-4 text-indigo-600" />
+            <span>{language === 'ta' ? activeCurriculum.ta : activeCurriculum.en}</span>
           </div>
         </div>
 
-        {/* Scanned vs General Syllabus Status Notice */}
-        <div className="flex items-center gap-2 p-3 rounded-2xl bg-gradient-to-r from-teal-50 to-indigo-50 border border-teal-200/80 text-xs font-medium text-teal-950">
-          <Sparkles className="h-4 w-4 text-teal-600 shrink-0" />
-          <span>
-            {data?.scans && data.scans.length > 0
-              ? (language === 'ta'
-                  ? `🎯 உங்கள் பதிவேற்றப்பட்ட பாடத்திட்டம் (${data.scans[0]?.chapter_title || 'பாடம்'}) மற்றும் தேர்வு முன்னுரிமை அடிப்படையில் இப்பரிந்துரைகள் தயார் செய்யப்பட்டுள்ளன.`
-                  : `🎯 Based on your uploaded syllabus (${data.scans[0]?.chapter_title || 'Chapter'}) and exam weightage trends.`)
-              : (language === 'ta'
-                  ? '💡 பொதுவான பரிந்துரை. உங்கள் சொந்த தனிப்பயனாக்கப்பட்ட திட்டத்திற்கு பாடத்திட்டத்தை ஸ்கேன் செய்யவும்.'
-                  : '💡 General recommendation. Scan your syllabus for a personalized exam preparation plan.')}
-          </span>
-          <a
-            href="#/scanner"
-            className="ml-auto text-xs font-bold text-teal-700 hover:text-teal-900 underline shrink-0"
-          >
-            {language === 'ta' ? 'ஸ்கேன் செய்' : 'Scan'}
-          </a>
+        {/* Daily Study Progress & Reminder Toggle Strip */}
+        <div className="grid gap-4 sm:grid-cols-3 p-4 rounded-2xl bg-gradient-to-r from-indigo-50/70 via-teal-50/60 to-purple-50/70 border border-indigo-100">
+          {/* Progress Completion % */}
+          <div className="space-y-1.5">
+            <div className="flex items-center justify-between text-xs font-bold text-indigo-950">
+              <span className="flex items-center gap-1">
+                <Target className="h-3.5 w-3.5 text-indigo-600" />
+                {language === 'ta' ? 'இன்றைய பணி நிறைவு:' : "Today's Task Completion:"}
+              </span>
+              <span className="text-indigo-700 font-extrabold">
+                {Math.round(
+                  (activeCurriculum.topics.filter((_, idx) => !!completedTasks[`task_${idx}`]).length /
+                    (activeCurriculum.topics.length || 1)) *
+                    100
+                )}%
+              </span>
+            </div>
+            <div className="h-2 w-full rounded-full bg-stone-200 overflow-hidden">
+              <div
+                className="h-full rounded-full bg-gradient-to-r from-teal-500 to-indigo-600 transition-all duration-500"
+                style={{
+                  width: `${Math.round(
+                    (activeCurriculum.topics.filter((_, idx) => !!completedTasks[`task_${idx}`]).length /
+                      (activeCurriculum.topics.length || 1)) *
+                      100
+                  )}%`,
+                }}
+              />
+            </div>
+          </div>
+
+          {/* Time Studied Today */}
+          <div className="flex items-center gap-2.5 sm:justify-center border-t sm:border-t-0 sm:border-l border-stone-200/80 pt-2 sm:pt-0 sm:pl-4">
+            <Clock className="h-5 w-5 text-teal-600 shrink-0" />
+            <div>
+              <p className="text-[11px] font-bold text-stone-500 uppercase tracking-wide">
+                {language === 'ta' ? 'இன்று படித்த நேரம்' : 'Study Time Today'}
+              </p>
+              <p className="text-sm font-black text-slate-800">
+                {Math.floor(studySecondsToday / 60)} {language === 'ta' ? 'நிமிடங்கள்' : 'Minutes'}
+                {studySecondsToday % 60 > 0 && ` ${studySecondsToday % 60}s`}
+              </p>
+            </div>
+          </div>
+
+          {/* Study Reminder Notification Switch */}
+          <div className="flex items-center justify-between sm:justify-end gap-3 border-t sm:border-t-0 sm:border-l border-stone-200/80 pt-2 sm:pt-0 sm:pl-4">
+            <div className="text-left sm:text-right">
+              <p className="text-[11px] font-bold text-stone-700 flex items-center gap-1 sm:justify-end">
+                {reminderEnabled ? (
+                  <Bell className="h-3.5 w-3.5 text-emerald-600 animate-bounce" />
+                ) : (
+                  <BellOff className="h-3.5 w-3.5 text-stone-400" />
+                )}
+                <span>{language === 'ta' ? 'படிப்பு நினைவூட்டல்' : 'Daily Reminder'}</span>
+              </p>
+              <p className="text-[10px] text-stone-500">
+                {reminderEnabled
+                  ? (language === 'ta' ? 'மாலை 6:00 மணி • ஆன்' : 'Daily 6:00 PM • Active')
+                  : (language === 'ta' ? 'ஆஃப் செய்யப்பட்டுள்ளது' : 'Disabled')}
+              </p>
+            </div>
+
+            <button
+              type="button"
+              onClick={handleToggleReminder}
+              className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors cursor-pointer focus:outline-hidden ${
+                reminderEnabled ? 'bg-teal-600' : 'bg-stone-300'
+              }`}
+              title={language === 'ta' ? 'நினைவூட்டலை மாற்று' : 'Toggle reminder'}
+            >
+              <span
+                className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
+                  reminderEnabled ? 'translate-x-6' : 'translate-x-1'
+                }`}
+              />
+            </button>
+          </div>
         </div>
 
-        {/* Recommended Topics Cards (by Chapter / Topic and Mark Type) */}
+        {/* Task-based Study Units with Live Countdown Timers */}
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 pt-1">
-          {activeCurriculum.topics.map((tItem, idx) => (
-            <div
-              key={idx}
-              className="p-5 rounded-2xl bg-gradient-to-br from-white to-indigo-50/40 border border-indigo-200 hover:border-indigo-400 flex flex-col justify-between hover:shadow-md transition-all group shadow-xs"
-            >
-              <div className="space-y-2.5">
-                <div className="flex items-center justify-between">
-                  <span className="text-[11px] font-black px-2.5 py-0.5 rounded-full bg-gradient-to-r from-indigo-600 to-purple-600 text-white shadow-2xs">
-                    {tItem.unit.split(':')[0] || `Unit ${idx + 1}`} • {tItem.marks}
-                  </span>
-                  <span className="text-[11px] font-bold text-amber-700 bg-amber-50 px-2 py-0.5 rounded-md border border-amber-200">
-                    {language === 'ta' ? 'அதிக முன்னுரிமை' : 'High Yield'}
-                  </span>
+          {activeCurriculum.topics.map((tItem, idx) => {
+            const taskId = `task_${idx}`;
+            const isCompleted = !!completedTasks[taskId];
+            const duration = tItem.marks.includes('12') ? 35 : tItem.marks.includes('8') ? 25 : 15;
+            const isThisTimerActive = activeTimerTask === taskId;
+            const isCelebrating = celebrationTaskId === taskId;
+
+            const secondsRemaining = isThisTimerActive ? timerSecondsLeft : duration * 60;
+            const mins = Math.floor(secondsRemaining / 60);
+            const secs = secondsRemaining % 60;
+            const formattedTime = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+
+            return (
+              <div
+                key={taskId}
+                className={`p-5 rounded-2xl border flex flex-col justify-between transition-all group shadow-xs relative overflow-hidden ${
+                  isCompleted
+                    ? 'bg-emerald-50/80 border-emerald-300 shadow-emerald-500/10'
+                    : isThisTimerActive && isTimerRunning
+                    ? 'bg-amber-50/80 border-amber-400 ring-2 ring-amber-300'
+                    : 'bg-white border-indigo-200 hover:border-indigo-400'
+                }`}
+              >
+                {/* Confetti & Star Celebration Splash */}
+                {isCelebrating && (
+                  <div className="absolute inset-0 z-20 flex flex-col items-center justify-center bg-emerald-950/80 backdrop-blur-xs text-white p-4 text-center animate-in zoom-in-95 duration-200">
+                    <span className="text-3xl animate-bounce">🎉 ⭐ 🏆</span>
+                    <p className="text-sm font-black mt-1">
+                      {language === 'ta' ? 'பணி முடிந்தது! +50 XP' : 'Task Completed! +50 XP'}
+                    </p>
+                    <p className="text-[10px] text-emerald-200 mt-0.5">
+                      {language === 'ta' ? 'அருமை! அடுத்த பாடத்தைத் தொடங்குங்கள்.' : 'Awesome! Keep your study streak going.'}
+                    </p>
+                  </div>
+                )}
+
+                <div className="space-y-2.5">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[11px] font-black px-2.5 py-0.5 rounded-full bg-gradient-to-r from-indigo-600 to-purple-600 text-white shadow-2xs">
+                      {tItem.unit.split(':')[0] || `Unit ${idx + 1}`} • {tItem.marks}
+                    </span>
+                    <span className="text-[11px] font-bold text-stone-600 bg-stone-100 px-2 py-0.5 rounded-md flex items-center gap-1">
+                      <Clock className="h-3 w-3 text-stone-500" />
+                      {duration} {language === 'ta' ? 'நிமி' : 'mins'}
+                    </span>
+                  </div>
+
+                  <p className="text-[11px] font-extrabold uppercase tracking-wider text-indigo-700">
+                    {tItem.unit}
+                  </p>
+
+                  <h3
+                    className={`text-sm font-bold leading-snug transition-colors ${
+                      isCompleted ? 'text-emerald-950 line-through opacity-85' : 'text-[#1F2347]'
+                    }`}
+                  >
+                    {language === 'ta' ? tItem.ta : tItem.en}
+                  </h3>
                 </div>
 
-                <p className="text-[11px] font-extrabold uppercase tracking-wider text-indigo-700">
-                  {tItem.unit}
-                </p>
+                {/* Task Actions: Timer Controls & Mark as Done */}
+                <div className="pt-4 border-t border-indigo-100/80 mt-3 space-y-3">
+                  {/* Timer Display & Start Button */}
+                  <div className="flex items-center justify-between bg-stone-50 p-2 rounded-xl border border-stone-200">
+                    <div className="flex items-center gap-1.5 font-mono text-xs font-bold text-slate-800">
+                      <Clock className="h-3.5 w-3.5 text-indigo-600" />
+                      <span>{formattedTime}</span>
+                    </div>
 
-                <h3 className="text-sm font-bold text-[#1F2347] leading-snug group-hover:text-indigo-700 transition-colors">
-                  {language === 'ta' ? tItem.ta : tItem.en}
-                </h3>
+                    <div className="flex items-center gap-1">
+                      <button
+                        type="button"
+                        onClick={() => handleStartTimer(taskId, duration)}
+                        className={`px-2.5 py-1 rounded-lg text-xs font-bold flex items-center gap-1 transition-all cursor-pointer shadow-2xs ${
+                          isThisTimerActive && isTimerRunning
+                            ? 'bg-amber-500 hover:bg-amber-600 text-white'
+                            : 'bg-indigo-600 hover:bg-indigo-700 text-white'
+                        }`}
+                      >
+                        {isThisTimerActive && isTimerRunning ? (
+                          <>
+                            <Pause className="h-3 w-3" />
+                            <span>{language === 'ta' ? 'நிறுத்து' : 'Pause'}</span>
+                          </>
+                        ) : (
+                          <>
+                            <Play className="h-3 w-3 fill-white" />
+                            <span>{language === 'ta' ? 'தொடங்கு' : 'Start'}</span>
+                          </>
+                        )}
+                      </button>
+
+                      {isThisTimerActive && (
+                        <button
+                          type="button"
+                          onClick={() => handleResetTimer(duration)}
+                          className="p-1 rounded-lg bg-stone-200 hover:bg-stone-300 text-stone-700 transition-colors cursor-pointer"
+                          title="Reset Timer"
+                        >
+                          <RotateCcw className="h-3 w-3" />
+                        </button>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Mark as Done / Tick Button & Study Link */}
+                  <div className="flex items-center justify-between gap-2">
+                    <button
+                      type="button"
+                      onClick={() => handleToggleTaskComplete(taskId)}
+                      className={`flex-1 py-1.5 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer shadow-2xs ${
+                        isCompleted
+                          ? 'bg-emerald-600 hover:bg-emerald-700 text-white'
+                          : 'bg-stone-100 hover:bg-stone-200 text-stone-700 border border-stone-300'
+                      }`}
+                    >
+                      <Check className="h-3.5 w-3.5" />
+                      <span>{isCompleted ? (language === 'ta' ? 'முடிந்தது ✓' : 'Done ✓') : (language === 'ta' ? 'முடிந்தது எனக் குறிக்க' : 'Mark as Done')}</span>
+                    </button>
+
+                    <a
+                      href="#/study"
+                      className="p-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 transition-colors shrink-0"
+                      title={language === 'ta' ? 'நோட்ஸ் படிக்க' : 'Open Study Notes'}
+                    >
+                      <BookOpen className="h-4 w-4" />
+                    </a>
+                  </div>
+                </div>
               </div>
-
-              <div className="pt-4 flex items-center justify-between border-t border-indigo-100/80 mt-3">
-                <a
-                  href="#/study"
-                  className="inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-900 border border-indigo-200 transition-all cursor-pointer shadow-2xs"
-                >
-                  <BookOpen className="h-3.5 w-3.5 text-indigo-600" />
-                  <span>{language === 'ta' ? 'நோட்ஸில் படி' : 'Study Notes'}</span>
-                </a>
-
-                <a
-                  href="#/mathematical-study"
-                  className="inline-flex items-center gap-1 text-xs font-extrabold text-teal-700 hover:text-teal-900 transition-colors"
-                >
-                  <span>{language === 'ta' ? 'கரும்பலகை' : 'Whiteboard'}</span>
-                  <ArrowRight className="h-3.5 w-3.5 group-hover:translate-x-1 transition-transform" />
-                </a>
-              </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       </section>
 

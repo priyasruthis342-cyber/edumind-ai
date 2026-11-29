@@ -36,11 +36,19 @@ interface MathWhiteboardProps {
 /**
  * Safely renders LaTeX and math formulas with KaTeX, preserving Tamil and English text.
  */
-export function RenderMathText({ text, className = '' }: { text: string; className?: string }) {
+export function RenderMathText({ text, className = '' }: { text: any; className?: string }) {
   if (!text) return null;
 
+  const raw = typeof text === 'string'
+    ? text
+    : typeof text === 'object' && text !== null
+    ? (text.board || text.finalAnswer || text.value || text.formula || JSON.stringify(text))
+    : String(text || '');
+
+  if (!raw.trim()) return null;
+
   // 1. Auto-format common fraction syntax like (x) / (x-1) -> \frac{x}{x-1} and 2(1) / (2) -> 2\frac{1}{2}
-  let processed = text
+  let processed = raw
     .replace(/(\d+)\s*\(([^()]+)\)\s*\/\s*\(([^()]+)\)/g, '$1\\frac{$2}{$3}')
     .replace(/\(([^()]+)\)\s*\/\s*\(([^()]+)\)/g, '\\frac{$1}{$2}');
 
@@ -119,6 +127,7 @@ export function MathWhiteboard({
   // 'step' -> ONE step at a time with handwriting + speech. Asks "Did you understand this step?". WAITS.
   // 'finalAnswer' -> Final verified boxed answer. Asks "Did you understand full solution?". WAITS.
   const [phase, setPhase] = useState<'question' | 'step' | 'finalAnswer'>('question');
+  const [steps, setSteps] = useState<MathSolveStep[]>(Array.isArray(lesson?.steps) ? lesson.steps : []);
   const [currentStepIndex, setCurrentStepIndex] = useState<number>(0);
   const [maxStepReached, setMaxStepReached] = useState<number>(0);
 
@@ -129,9 +138,6 @@ export function MathWhiteboard({
       setMaxStepReached(steps.length);
     }
   }, [phase, currentStepIndex, steps.length]);
-
-  // Editable steps state so "Explain again" can replace a step with a simpler version
-  const [steps, setSteps] = useState<MathSolveStep[]>(lesson.steps || []);
   const [questionBoardText, setQuestionBoardText] = useState<string>(
     lesson.questionTitle || (language === 'ta' ? 'கணித வினா' : 'Mathematics Question')
   );
@@ -608,27 +614,61 @@ export function MathWhiteboard({
                 </div>
               )}
 
-              {/* Chalkboard Step Dots & Navigation */}
-              <div className="relative z-10 pt-3 border-t border-emerald-800/60 flex items-center justify-between text-xs font-sans">
-                <button
-                  type="button"
-                  onClick={() => {
-                    teacherAudio.stopAll();
-                    if (phase === 'finalAnswer') {
-                      setPhase('step');
-                      setCurrentStepIndex(totalSteps - 1);
-                    } else if (phase === 'step' && currentStepIndex > 0) {
-                      setCurrentStepIndex((p) => p - 1);
-                    } else {
-                      setPhase('question');
-                    }
-                  }}
-                  disabled={phase === 'question'}
-                  className="flex items-center gap-1 px-3 py-1.5 rounded-lg bg-emerald-950/90 text-emerald-200 border border-emerald-700/60 hover:bg-emerald-900/80 disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer transition-all active:scale-95"
-                >
-                  <ChevronLeft className="h-4 w-4" />
-                  <span>{isTamil ? 'முந்தையது' : 'Previous'}</span>
-                </button>
+              {/* Chalkboard Step Navigation Controls: Both Previous and Next with step counter */}
+              <div className="relative z-10 pt-3 border-t border-emerald-800/60 flex items-center justify-between flex-wrap gap-2 text-xs font-sans">
+                <div className="flex items-center gap-2">
+                  {/* PREVIOUS BUTTON */}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      teacherAudio.stopAll();
+                      if (phase === 'finalAnswer') {
+                        if (totalSteps > 0) {
+                          setPhase('step');
+                          setCurrentStepIndex(totalSteps - 1);
+                        } else {
+                          setPhase('question');
+                        }
+                      } else if (phase === 'step' && currentStepIndex > 0) {
+                        setCurrentStepIndex((p) => p - 1);
+                      } else {
+                        setPhase('question');
+                      }
+                    }}
+                    disabled={phase === 'question'}
+                    className="flex items-center gap-1 px-3 py-1.5 rounded-lg bg-emerald-950/90 text-emerald-200 border border-emerald-700/60 hover:bg-emerald-900/80 disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer transition-all active:scale-95"
+                  >
+                    <ChevronLeft className="h-4 w-4" />
+                    <span>{isTamil ? 'முந்தையது' : 'Previous'}</span>
+                  </button>
+
+                  {/* NEXT BUTTON */}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      teacherAudio.stopAll();
+                      if (phase === 'question') {
+                        if (totalSteps > 0) {
+                          setPhase('step');
+                          setCurrentStepIndex(0);
+                        } else {
+                          setPhase('finalAnswer');
+                        }
+                      } else if (phase === 'step') {
+                        if (currentStepIndex < totalSteps - 1) {
+                          setCurrentStepIndex((p) => p + 1);
+                        } else {
+                          setPhase('finalAnswer');
+                        }
+                      }
+                    }}
+                    disabled={phase === 'finalAnswer'}
+                    className="flex items-center gap-1 px-3 py-1.5 rounded-lg bg-emerald-950/90 text-emerald-200 border border-emerald-700/60 hover:bg-emerald-900/80 disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer transition-all active:scale-95"
+                  >
+                    <span>{isTamil ? 'அடுத்தது' : 'Next'}</span>
+                    <ChevronRight className="h-4 w-4" />
+                  </button>
+                </div>
 
                 {/* Step Indicators */}
                 <div className="flex items-center gap-1.5">
@@ -673,8 +713,13 @@ export function MathWhiteboard({
                   />
                 </div>
 
-                <div className="text-emerald-300/80 font-mono text-[11px]">
-                  {phase === 'question' ? '1 / ' + (totalSteps + 2) : (currentStepIndex + 2) + ' / ' + (totalSteps + 2)}
+                {/* Step Counter */}
+                <div className="text-emerald-300 font-mono text-xs font-bold px-2.5 py-0.5 rounded-md bg-emerald-950/80 border border-emerald-700/60">
+                  {phase === 'question'
+                    ? `1 / ${totalSteps + 2}`
+                    : phase === 'finalAnswer'
+                    ? `${totalSteps + 2} / ${totalSteps + 2}`
+                    : `${currentStepIndex + 2} / ${totalSteps + 2}`}
                 </div>
               </div>
 
@@ -728,11 +773,12 @@ export function MathWhiteboard({
 
                 {/* 2. Cumulative Steps List (Accumulating without erasing) */}
                 {steps.map((step, idx) => {
-                  // Show steps that have been reached so far; never erase on Previous/Next
-                  if (idx > maxStepReached && phase === 'question') return null;
+                  // Show steps that have been reached so far; never erase on Previous/Next navigation
+                  const hasBeenReached = (idx <= maxStepReached && phase !== 'question') || (idx <= maxStepReached && maxStepReached > 0);
+                  if (!hasBeenReached) return null;
 
                   const isStepActive = phase === 'step' && currentStepIndex === idx;
-                  const isStepPassed = (phase === 'step' && currentStepIndex > idx) || phase === 'finalAnswer' || idx <= maxStepReached;
+                  const isStepPassed = (phase === 'step' && currentStepIndex > idx) || phase === 'finalAnswer' || idx < maxStepReached;
 
                   return (
                     <div

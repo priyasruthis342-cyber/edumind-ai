@@ -133,12 +133,25 @@ export function AppShell({ children, route }: AppShellProps) {
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-3 py-2.5 sm:px-6 sm:py-3">
           {/* Logo & Brand Title */}
           <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
-            {/* Original Open Book + Rising Star SVG Logo */}
+            {/* Small Rocket with Curved Star Trail SVG Logo */}
             <div className="flex h-10 w-10 sm:h-11 sm:w-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-[#7C5CFF] via-[#FF5DA2] to-[#FF9F43] text-white shadow-md shadow-pink-500/25 ring-2 ring-white">
-              <svg viewBox="0 0 24 24" fill="none" className="h-6 w-6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z" fill="rgba(255,255,255,0.2)" stroke="white" />
-                <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z" fill="rgba(255,255,255,0.2)" stroke="white" />
-                <path d="M12 2l1.2 2.5 2.8.4-2 2 .5 2.8-2.5-1.3-2.5 1.3.5-2.8-2-2 2.8-.4z" fill="#FFD93D" stroke="#FFD93D" strokeWidth="0.8" />
+              <svg viewBox="0 0 32 32" fill="none" className="h-6 w-6" xmlns="http://www.w3.org/2000/svg">
+                {/* Curved Star Trail */}
+                <path d="M4 28C8 26 12 21 15 15" stroke="#FFD93D" strokeWidth="2" strokeLinecap="round" strokeDasharray="1.5 2.5" />
+                <path d="M3 24C6 22 9 19 12 14" stroke="#FFF" strokeWidth="1.2" strokeLinecap="round" opacity="0.8" />
+                {/* Star particles along trail */}
+                <circle cx="5" cy="27" r="1" fill="#FFD93D" />
+                <circle cx="8" cy="23" r="1.2" fill="#FFF" />
+                <circle cx="12" cy="18" r="1.4" fill="#FFD93D" />
+                {/* Rocket Body */}
+                <path d="M21 4C17 6 13 10 12 15L17 20C22 19 26 15 28 11C28 7 25 4 21 4Z" fill="white" />
+                {/* Rocket Porthole Window */}
+                <circle cx="21" cy="11" r="2.2" fill="#7C5CFF" />
+                {/* Rocket Fins */}
+                <path d="M13 16L9 18L11 21L14 19" fill="#FFD93D" />
+                <path d="M16 19L18 23L21 21L19 18" fill="#FFD93D" />
+                {/* Rocket Flame / Booster */}
+                <path d="M13.5 18.5L11 23L15.5 20.5" fill="#FF5DA2" />
               </svg>
             </div>
 

@@ -628,6 +628,10 @@ const COURSE_CATEGORIES: CourseCategory[] = [
 
     const handleSelectDepartment = (dept: string) => {
       if (!activeCategory) return;
+      try {
+        localStorage.setItem('edumind_user_dept', dept);
+        localStorage.setItem('edumind_user_course', activeCategory.id);
+      } catch {}
       const target = `#/scan?course=${activeCategory.id}&dept=${encodeURIComponent(dept)}`;
       const hasAccess = paidToday || isPaymentPassActive();
       if (!hasAccess) {

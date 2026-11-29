@@ -24,6 +24,35 @@ export interface HandwrittenNotebookAnswerProps {
   noteStyle?: 'notebook' | 'printed';
 }
 
+/**
+ * Robust string sanitizer: safely flattens objects/arrays, strips leak tags,
+ * and guarantees a clean, printable string with zero runtime exceptions.
+ */
+export function safeString(val: any): string {
+  if (val === null || val === undefined) return '';
+  if (typeof val === 'string') {
+    return val
+      .replace(/\[DEFINITION BOX:\s*/gi, '')
+      .replace(/\]/g, '')
+      .replace(/>\s*\*\*DEFINITION BOX:\*\*/gi, '')
+      .replace(/\[Diagram Description:[^\]]*\]/gi, '')
+      .replace(/\\n/g, '\n')
+      .trim();
+  }
+  if (Array.isArray(val)) {
+    return val.map(safeString).filter(Boolean).join('\n• ');
+  }
+  if (typeof val === 'object') {
+    if (val.code) return safeString(val.code);
+    if (val.text) return safeString(val.text);
+    if (val.definition) return safeString(val.definition);
+    return Object.entries(val)
+      .map(([k, v]) => `${k}: ${safeString(v)}`)
+      .join('\n');
+  }
+  return String(val);
+}
+
 export const HandwrittenNotebookAnswer: React.FC<HandwrittenNotebookAnswerProps> = ({
   questionTitle = '',
   answer,
@@ -41,13 +70,29 @@ export const HandwrittenNotebookAnswer: React.FC<HandwrittenNotebookAnswerProps>
   if (!answer) return null;
 
   // Determine total pages based on mark weightage
-  const is12Mark = markType === '12';
-  const is8Mark = markType === '8';
+  const is12Mark = String(markType) === '12';
+  const is8Mark = String(markType) === '8';
   const totalPages = is12Mark ? 3 : is8Mark ? 2 : 1;
 
-  // Parse answer object
+  // Parse answer object safely
   const ansObj = typeof answer === 'object' && answer !== null ? answer : null;
-  const rawString = typeof answer === 'string' ? answer.replace(/\\n/g, '\n') : '';
+  const rawString = typeof answer === 'string' ? safeString(answer) : '';
+
+  // Normalized safe string variables (zero undefined/null/object children errors)
+  const introText = safeString(ansObj?.introduction || (is12Mark && !ansObj?.introduction ? rawString : ''));
+  const archText = safeString(ansObj?.architecture_types || ansObj?.architecture_structure || '');
+  const exampleText = safeString(ansObj?.concrete_example || '');
+  const opText = safeString(ansObj?.operations || '');
+  const numText = safeString(ansObj?.numerical_problem || '');
+  const tradeoffText = safeString(ansObj?.tradeoffs_complexity || '');
+  const defText = safeString(ansObj?.definition || rawString);
+  const advText = safeString(ansObj?.advantages_disadvantages || '');
+  const keyPointsText = safeString(ansObj?.key_points || '');
+  const progCode = typeof ansObj?.program_code === 'string'
+    ? ansObj.program_code.trim()
+    : typeof ansObj?.program_code === 'object' && ansObj?.program_code
+    ? safeString(ansObj.program_code)
+    : '';
 
   const handleCopy = (code: string) => {
     if (onCopy) {
@@ -118,6 +163,7 @@ export const HandwrittenNotebookAnswer: React.FC<HandwrittenNotebookAnswerProps>
       const maxTextWidth = width - marginX - 45;
 
       const renderCanvasText = (text: string, color: string, isBold: boolean = false) => {
+        if (!text) return;
         ctx.fillStyle = color;
         ctx.font = isBold ? 'bold 14px sans-serif' : '14px sans-serif';
 
@@ -146,74 +192,68 @@ export const HandwrittenNotebookAnswer: React.FC<HandwrittenNotebookAnswerProps>
         textY += 10;
       }
 
-      // Collect text for current page
-      if (ansObj) {
-        if (is12Mark) {
-          if (currentPage === 1) {
-            if (ansObj.introduction) {
-              renderCanvasText(isTa ? '1. கோட்பாட்டு வரையறை & அறிமுகம்:' : '1. Theoretical Definition & Introduction:', '#1e3a8a', true);
-              renderCanvasText(ansObj.introduction, '#1F2347');
-              textY += 10;
-            }
-            if (ansObj.architecture_types) {
-              renderCanvasText(isTa ? '2. கட்டமைப்பு பிரிவுகள் & வகைகள்:' : '2. Architectural Scope & Types:', '#1e3a8a', true);
-              renderCanvasText(ansObj.architecture_types, '#1F2347');
-            }
-          } else if (currentPage === 2) {
-            if (ansObj.concrete_example) {
-              renderCanvasText(isTa ? '3. நிஜ உலக பயன்பாடுகள் & உதாரணம்:' : '3. Concrete Real-World Example:', '#1e3a8a', true);
-              renderCanvasText(ansObj.concrete_example, '#1F2347');
-              textY += 10;
-            }
-            if (ansObj.operations) {
-              renderCanvasText(isTa ? '4. செயல்பாட்டு விதிகள் & ஃபார்முலா:' : '4. Core Operations & Formulas:', '#065f46', true);
-              renderCanvasText(ansObj.operations, '#065f46');
-              textY += 10;
-            }
-            if (ansObj.program_code) {
-              renderCanvasText(isTa ? 'நிரல் குறிமுறை (Code):' : 'Programming Code:', '#991b1b', true);
-              renderCanvasText(ansObj.program_code.slice(0, 300), '#1F2347');
-            }
-          } else {
-            if (ansObj.numerical_problem) {
-              renderCanvasText(isTa ? '5. கணக்கீடு & மாதிரி தீர்வு:' : '5. Numerical Problem & Solution:', '#065f46', true);
-              renderCanvasText(ansObj.numerical_problem, '#1F2347');
-              textY += 10;
-            }
-            if (ansObj.tradeoffs_complexity) {
-              renderCanvasText(isTa ? '6. நன்மைகள் & தேர்வு உத்தி:' : '6. Advantages & Exam Strategy:', '#1e3a8a', true);
-              renderCanvasText(ansObj.tradeoffs_complexity, '#1F2347');
-            }
+      if (is12Mark) {
+        if (currentPage === 1) {
+          if (introText) {
+            renderCanvasText(isTa ? '1. கோட்பாட்டு வரையறை & அறிமுகம்:' : '1. Theoretical Definition & Introduction:', '#1e3a8a', true);
+            renderCanvasText(introText, '#1F2347');
+            textY += 10;
           }
-        } else if (is8Mark) {
-          if (currentPage === 1) {
-            if (ansObj.definition) {
-              renderCanvasText(isTa ? '1. வரையறை & அடிப்படைக் கருத்து:' : '1. Definition & Core Concept:', '#1e3a8a', true);
-              renderCanvasText(ansObj.definition, '#1F2347');
-              textY += 10;
-            }
-            if (ansObj.architecture_structure) {
-              renderCanvasText(isTa ? '2. கட்டமைப்பு விளக்கம்:' : '2. Architecture & Structure:', '#1e3a8a', true);
-              renderCanvasText(ansObj.architecture_structure, '#1F2347');
-            }
-          } else {
-            if (ansObj.operations) {
-              renderCanvasText(isTa ? '3. செயல்பாடுகள் & ஃபார்முலா:' : '3. Core Operations & Formulas:', '#065f46', true);
-              renderCanvasText(ansObj.operations, '#065f46');
-              textY += 10;
-            }
-            if (ansObj.advantages_disadvantages) {
-              renderCanvasText(isTa ? '4. நன்மைகள் & தேர்வுச் சுருக்கம்:' : '4. Advantages & University Summary:', '#1e3a8a', true);
-              renderCanvasText(ansObj.advantages_disadvantages, '#1F2347');
-            }
+          if (archText) {
+            renderCanvasText(isTa ? '2. கட்டமைப்பு பிரிவுகள் & வகைகள்:' : '2. Architectural Scope & Types:', '#1e3a8a', true);
+            renderCanvasText(archText, '#1F2347');
+          }
+        } else if (currentPage === 2) {
+          if (exampleText) {
+            renderCanvasText(isTa ? '3. நிஜ உலக பயன்பாடுகள் & உதாரணம்:' : '3. Concrete Real-World Relevance:', '#1e3a8a', true);
+            renderCanvasText(exampleText, '#1F2347');
+            textY += 10;
+          }
+          if (opText) {
+            renderCanvasText(isTa ? '4. செயல்பாட்டு விதிகள் & ஃபார்முலா:' : '4. Core Operations & Formulas:', '#065f46', true);
+            renderCanvasText(opText, '#065f46');
           }
         } else {
-          // 2 or 3 marks
-          renderCanvasText(isTa ? 'தேர்வு விடை:' : 'Exam Answer:', '#1e3a8a', true);
-          renderCanvasText(ansObj.definition || rawString, '#1F2347');
+          if (numText) {
+            renderCanvasText(isTa ? '5. கணக்கீடு & மாதிரி தீர்வு:' : '5. Numerical Problem & Derivation:', '#065f46', true);
+            renderCanvasText(numText, '#1F2347');
+            textY += 10;
+          }
+          if (tradeoffText) {
+            renderCanvasText(isTa ? '6. நன்மைகள் & தேர்வு உத்தி:' : '6. Advantages & Exam Strategy:', '#1e3a8a', true);
+            renderCanvasText(tradeoffText, '#1F2347');
+          }
+        }
+      } else if (is8Mark) {
+        if (currentPage === 1) {
+          if (defText) {
+            renderCanvasText(isTa ? '1. வரையறை & அடிப்படைக் கருத்து:' : '1. Definition & Core Concept:', '#1e3a8a', true);
+            renderCanvasText(defText, '#1F2347');
+            textY += 10;
+          }
+          if (archText) {
+            renderCanvasText(isTa ? '2. கட்டமைப்பு விளக்கம்:' : '2. Architecture & Structure:', '#1e3a8a', true);
+            renderCanvasText(archText, '#1F2347');
+          }
+        } else {
+          if (opText) {
+            renderCanvasText(isTa ? '3. செயல்பாடுகள் & ஃபார்முலா:' : '3. Core Operations & Formulas:', '#065f46', true);
+            renderCanvasText(opText, '#065f46');
+            textY += 10;
+          }
+          if (advText) {
+            renderCanvasText(isTa ? '4. நன்மைகள் & தேர்வுச் சுருக்கம்:' : '4. Advantages & University Summary:', '#1e3a8a', true);
+            renderCanvasText(advText, '#1F2347');
+          }
         }
       } else {
-        renderCanvasText(rawString, '#1F2347');
+        renderCanvasText(isTa ? 'தேர்வு விடை:' : 'Exam Answer:', '#1e3a8a', true);
+        renderCanvasText(defText || rawString, '#1F2347');
+        if (keyPointsText) {
+          textY += 10;
+          renderCanvasText(isTa ? 'முக்கிய குறிப்புகள்:' : 'Key Principles:', '#065f46', true);
+          renderCanvasText(keyPointsText, '#1F2347');
+        }
       }
 
       // Trigger download
@@ -234,67 +274,59 @@ export const HandwrittenNotebookAnswer: React.FC<HandwrittenNotebookAnswerProps>
     if (!printWindow) return;
 
     let contentHtml = '';
-    if (ansObj) {
-      if (is12Mark) {
-        contentHtml = `
-          <div class="page">
-            <div class="page-header">Page 1 / 3 • Theoretical Definition & Architecture</div>
-            <h3 class="heading">1. ${isTa ? 'கோட்பாட்டு வரையறை & அறிமுகம்' : 'Theoretical Definition & Introduction'}</h3>
-            <p class="body-text highlight">${ansObj.introduction || ''}</p>
-            <h3 class="heading">2. ${isTa ? 'கட்டமைப்பு பிரிவுகள் & வகைகள்' : 'Architectural Scope & Types'}</h3>
-            <p class="body-text">${ansObj.architecture_types || ''}</p>
-          </div>
-          <div class="page-break"></div>
-          <div class="page">
-            <div class="page-header">Page 2 / 3 • Real-World Context & Working Operations</div>
-            <h3 class="heading">3. ${isTa ? 'நிஜ உலக பயன்பாடுகள் & உதாரணம்' : 'Concrete Real-World Relevance'}</h3>
-            <p class="body-text">${ansObj.concrete_example || ''}</p>
-            <h3 class="heading formula">4. ${isTa ? 'செயல்பாட்டு விதிகள் & ஃபார்முலா' : 'Core Operations & Formulas'}</h3>
-            <p class="body-text formula">${ansObj.operations || ''}</p>
-            ${ansObj.program_code ? `<pre class="code-block">${ansObj.program_code}</pre>` : ''}
-          </div>
-          <div class="page-break"></div>
-          <div class="page">
-            <div class="page-header">Page 3 / 3 • Worked Problem & Exam Evaluation</div>
-            <h3 class="heading">5. ${isTa ? 'கணக்கீடு & மாதிரி தீர்வு' : 'Numerical Problem & Derivation'}</h3>
-            <p class="body-text">${ansObj.numerical_problem || ''}</p>
-            <h3 class="heading">6. ${isTa ? 'நன்மைகள் & தேர்வு உத்தி' : 'Advantages & Exam Strategy'}</h3>
-            <p class="body-text">${ansObj.tradeoffs_complexity || ''}</p>
-          </div>
-        `;
-      } else if (is8Mark) {
-        contentHtml = `
-          <div class="page">
-            <div class="page-header">Page 1 / 2 • Definition & Structure</div>
-            <h3 class="heading">1. ${isTa ? 'வரையறை & அடிப்படைக் கருத்து' : 'Definition & Core Concept'}</h3>
-            <p class="body-text highlight">${ansObj.definition || ''}</p>
-            <h3 class="heading">2. ${isTa ? 'கட்டமைப்பு விளக்கம்' : 'Architecture & Structure'}</h3>
-            <p class="body-text">${ansObj.architecture_structure || ''}</p>
-          </div>
-          <div class="page-break"></div>
-          <div class="page">
-            <div class="page-header">Page 2 / 2 • Operations & Exam Summary</div>
-            <h3 class="heading formula">3. ${isTa ? 'செயல்பாடுகள் & ஃபார்முலா' : 'Core Operations & Formulas'}</h3>
-            <p class="body-text formula">${ansObj.operations || ''}</p>
-            ${ansObj.program_code ? `<pre class="code-block">${ansObj.program_code}</pre>` : ''}
-            <h3 class="heading">4. ${isTa ? 'நன்மைகள் & தேர்வுச் சுருக்கம்' : 'Advantages & University Summary'}</h3>
-            <p class="body-text">${ansObj.advantages_disadvantages || ''}</p>
-          </div>
-        `;
-      } else {
-        contentHtml = `
-          <div class="page">
-            <div class="page-header">Page 1 / 1 • University Answer</div>
-            <h3 class="heading">${isTa ? 'தேர்வு விடை' : 'Exam Answer'}</h3>
-            <p class="body-text">${ansObj.definition || rawString}</p>
-          </div>
-        `;
-      }
+    if (is12Mark) {
+      contentHtml = `
+        <div class="page">
+          <div class="page-header">Page 1 / 3 • Theoretical Definition & Architecture</div>
+          <h3 class="heading">1. ${isTa ? 'கோட்பாட்டு வரையறை & அறிமுகம்' : 'Theoretical Definition & Introduction'}</h3>
+          <p class="body-text highlight">${introText}</p>
+          <h3 class="heading">2. ${isTa ? 'கட்டமைப்பு பிரிவுகள் & வகைகள்' : 'Architectural Scope & Types'}</h3>
+          <p class="body-text">${archText}</p>
+        </div>
+        <div class="page-break"></div>
+        <div class="page">
+          <div class="page-header">Page 2 / 3 • Real-World Context & Working Operations</div>
+          <h3 class="heading">3. ${isTa ? 'நிஜ உலக பயன்பாடுகள் & உதாரணம்' : 'Concrete Real-World Relevance'}</h3>
+          <p class="body-text">${exampleText}</p>
+          <h3 class="heading formula">4. ${isTa ? 'செயல்பாட்டு விதிகள் & ஃபார்முலா' : 'Core Operations & Formulas'}</h3>
+          <p class="body-text formula">${opText}</p>
+          ${progCode ? `<pre class="code-block">${progCode}</pre>` : ''}
+        </div>
+        <div class="page-break"></div>
+        <div class="page">
+          <div class="page-header">Page 3 / 3 • Worked Problem & Exam Evaluation</div>
+          <h3 class="heading">5. ${isTa ? 'கணக்கீடு & மாதிரி தீர்வு' : 'Numerical Problem & Derivation'}</h3>
+          <p class="body-text">${numText}</p>
+          <h3 class="heading">6. ${isTa ? 'நன்மைகள் & தேர்வு உத்தி' : 'Advantages & Exam Strategy'}</h3>
+          <p class="body-text">${tradeoffText}</p>
+        </div>
+      `;
+    } else if (is8Mark) {
+      contentHtml = `
+        <div class="page">
+          <div class="page-header">Page 1 / 2 • Definition & Structure</div>
+          <h3 class="heading">1. ${isTa ? 'வரையறை & அடிப்படைக் கருத்து' : 'Definition & Core Concept'}</h3>
+          <p class="body-text highlight">${defText}</p>
+          <h3 class="heading">2. ${isTa ? 'கட்டமைப்பு விளக்கம்' : 'Architecture & Structure'}</h3>
+          <p class="body-text">${archText}</p>
+        </div>
+        <div class="page-break"></div>
+        <div class="page">
+          <div class="page-header">Page 2 / 2 • Operations & Exam Summary</div>
+          <h3 class="heading formula">3. ${isTa ? 'செயல்பாடுகள் & ஃபார்முலா' : 'Core Operations & Formulas'}</h3>
+          <p class="body-text formula">${opText}</p>
+          ${progCode ? `<pre class="code-block">${progCode}</pre>` : ''}
+          <h3 class="heading">4. ${isTa ? 'நன்மைகள் & தேர்வுச் சுருக்கம்' : 'Advantages & University Summary'}</h3>
+          <p class="body-text">${advText}</p>
+        </div>
+      `;
     } else {
       contentHtml = `
         <div class="page">
-          <div class="page-header">Page 1 / 1 • Notes</div>
-          <p class="body-text">${rawString}</p>
+          <div class="page-header">Page 1 / 1 • University Answer</div>
+          <h3 class="heading">${isTa ? 'தேர்வு விடை' : 'Exam Answer'}</h3>
+          <p class="body-text">${defText || rawString}</p>
+          ${keyPointsText ? `<h3 class="heading">${isTa ? 'முக்கிய குறிப்புகள்' : 'Key Principles'}</h3><p class="body-text">${keyPointsText}</p>` : ''}
         </div>
       `;
     }
@@ -348,10 +380,11 @@ export const HandwrittenNotebookAnswer: React.FC<HandwrittenNotebookAnswerProps>
             margin: 0 0 14px 0;
           }
           .highlight {
-            background-color: rgba(254, 240, 138, 0.65);
+            background-color: rgba(254, 240, 138, 0.7);
             padding: 2px 6px;
             border-radius: 4px;
             font-weight: 600;
+            color: #1F2347;
           }
           .code-block {
             background: #18181b;
@@ -385,54 +418,54 @@ export const HandwrittenNotebookAnswer: React.FC<HandwrittenNotebookAnswerProps>
       <div className="space-y-4 pt-4 border-t border-stone-200 animate-fade-up">
         {ansObj ? (
           <>
-            {ansObj.definition && (
+            {defText && (
               <div className="rounded-xl bg-teal-50/70 border border-teal-200 p-4 space-y-1">
                 <h5 className="font-bold text-teal-950 text-sm flex items-center gap-1.5 uppercase">
                   <FileText className="h-4 w-4 text-teal-700" />
                   1. {isTa ? 'வரையறை & அடிப்படைக் கருத்து:' : 'Definition & Core Concept:'}
                 </h5>
-                <p className="text-stone-800 text-sm whitespace-pre-line leading-relaxed pl-1 font-medium">
-                  {ansObj.definition}
+                <p className="text-stone-900 text-sm whitespace-pre-line leading-relaxed pl-1 font-medium">
+                  {defText}
                 </p>
               </div>
             )}
-            {ansObj.architecture_structure && (
+            {archText && (
               <div className="rounded-xl bg-indigo-50/70 border border-indigo-200 p-4 space-y-1">
                 <h5 className="font-bold text-indigo-950 text-sm flex items-center gap-1.5 uppercase">
                   <Layers className="h-4 w-4 text-indigo-700" />
                   2. {isTa ? 'கட்டமைப்பு விளக்கம்:' : 'Architecture & Structure:'}
                 </h5>
-                <p className="text-stone-800 text-sm whitespace-pre-line leading-relaxed pl-1 font-medium">
-                  {ansObj.architecture_structure}
+                <p className="text-stone-900 text-sm whitespace-pre-line leading-relaxed pl-1 font-medium">
+                  {archText}
                 </p>
               </div>
             )}
-            {ansObj.operations && (
+            {opText && (
               <div className="rounded-xl bg-emerald-50/70 border border-emerald-200 p-4 space-y-1">
                 <h5 className="font-bold text-emerald-950 text-sm flex items-center gap-1.5 uppercase">
                   <Terminal className="h-4 w-4 text-emerald-700" />
                   3. {isTa ? 'செயல்பாடுகள் & ஃபார்முலா:' : 'Core Operations & Formulas:'}
                 </h5>
-                <p className="text-stone-800 text-sm whitespace-pre-line leading-relaxed pl-1 font-medium">
-                  {ansObj.operations}
+                <p className="text-stone-900 text-sm whitespace-pre-line leading-relaxed pl-1 font-medium">
+                  {opText}
                 </p>
               </div>
             )}
-            {ansObj.advantages_disadvantages && (
+            {advText && (
               <div className="rounded-xl bg-rose-50/70 border border-rose-200 p-4 space-y-1">
                 <h5 className="font-bold text-rose-950 text-sm flex items-center gap-1.5 uppercase">
                   <BookOpen className="h-4 w-4 text-rose-700" />
                   4. {isTa ? 'நன்மைகள் & தேர்வுச் சுருக்கம்:' : 'Advantages & University Summary:'}
                 </h5>
-                <p className="text-stone-800 text-sm whitespace-pre-line leading-relaxed pl-1 font-medium">
-                  {ansObj.advantages_disadvantages}
+                <p className="text-stone-900 text-sm whitespace-pre-line leading-relaxed pl-1 font-medium">
+                  {advText}
                 </p>
               </div>
             )}
           </>
         ) : (
-          <div className="rounded-xl bg-stone-50 border border-stone-200 p-4 text-stone-800 text-sm whitespace-pre-line leading-relaxed font-medium">
-            {rawString}
+          <div className="rounded-xl bg-stone-50 border border-stone-200 p-4 text-stone-900 text-sm whitespace-pre-line leading-relaxed font-medium">
+            {defText || rawString}
           </div>
         )}
       </div>
@@ -511,32 +544,32 @@ export const HandwrittenNotebookAnswer: React.FC<HandwrittenNotebookAnswerProps>
         </div>
       </div>
 
-      {/* Notebook Ruled Page Content (Fixed dark ink on cream paper) */}
+      {/* Notebook Ruled Page Content (Fixed dark ink on cream paper - contrast >= 7:1) */}
       <div className="relative pl-8 sm:pl-11 pr-5 py-5 text-[#1F2347] text-sm sm:text-base leading-[28px] min-h-[300px]">
         {/* 12-Mark 3-Page Flow */}
-        {is12Mark && ansObj && (
+        {is12Mark && (
           <div className="space-y-4 animate-fade-in">
             {currentPage === 1 && (
               <>
-                {ansObj.introduction && (
+                {introText && (
                   <div>
                     <h5 className="font-bold text-[#1e3a8a] text-base sm:text-lg underline decoration-blue-300 decoration-2 underline-offset-4">
                       1. {isTa ? 'கோட்பாட்டு வரையறை & அறிமுகம்:' : 'Theoretical Definition & Introduction:'}
                     </h5>
                     <p className="font-medium whitespace-pre-line pt-1 text-[#1F2347]">
-                      <span className="bg-yellow-200/75 text-[#1F2347] px-1 py-0.5 rounded font-semibold">
-                        {ansObj.introduction}
+                      <span className="bg-amber-200/65 text-[#1F2347] px-1.5 py-0.5 rounded font-semibold">
+                        ${introText}
                       </span>
                     </p>
                   </div>
                 )}
-                {ansObj.architecture_types && (
+                {archText && (
                   <div className="pt-2">
                     <h5 className="font-bold text-[#1e3a8a] text-base sm:text-lg underline decoration-indigo-300 decoration-2 underline-offset-4">
                       2. {isTa ? 'கட்டமைப்பு பிரிவுகள் & வகைகள்:' : 'Architectural Scope & Types:'}
                     </h5>
                     <p className="font-medium whitespace-pre-line pt-1 text-[#1F2347]">
-                      {ansObj.architecture_types}
+                      {archText}
                     </p>
                   </div>
                 )}
@@ -545,27 +578,27 @@ export const HandwrittenNotebookAnswer: React.FC<HandwrittenNotebookAnswerProps>
 
             {currentPage === 2 && (
               <>
-                {ansObj.concrete_example && (
+                {exampleText && (
                   <div>
                     <h5 className="font-bold text-[#1e3a8a] text-base sm:text-lg underline decoration-amber-400 decoration-2 underline-offset-4">
                       3. {isTa ? 'நிஜ உலக பயன்பாடுகள் & உதாரணம்:' : 'Concrete Real-World Relevance:'}
                     </h5>
                     <p className="font-medium whitespace-pre-line pt-1 text-[#1F2347]">
-                      {ansObj.concrete_example}
+                      {exampleText}
                     </p>
                   </div>
                 )}
-                {ansObj.operations && (
+                {opText && (
                   <div className="pt-2">
                     <h5 className="font-bold text-[#065f46] text-base sm:text-lg underline decoration-emerald-400 decoration-2 underline-offset-4">
                       4. {isTa ? 'செயல்பாட்டு விதிகள் & ஃபார்முலா:' : 'Core Operations & Formulas:'}
                     </h5>
                     <div className="my-2 p-3 rounded-xl border border-emerald-300 bg-emerald-50/70 text-[#065f46] font-bold shadow-2xs leading-[26px]">
-                      {ansObj.operations}
+                      {opText}
                     </div>
                   </div>
                 )}
-                {ansObj.program_code && ansObj.program_code.trim().length > 5 && (
+                {progCode && progCode.length > 5 && (
                   <div className="my-2 rounded-xl bg-stone-900 p-3 text-emerald-300 font-mono text-xs overflow-x-auto shadow-inner leading-normal font-sans">
                     <div className="flex items-center justify-between pb-1 border-b border-stone-800 text-stone-400">
                       <span className="text-[10px] font-bold text-teal-400 uppercase tracking-wider">
@@ -573,14 +606,14 @@ export const HandwrittenNotebookAnswer: React.FC<HandwrittenNotebookAnswerProps>
                       </span>
                       <button
                         type="button"
-                        onClick={() => handleCopy(ansObj.program_code)}
-                        className="text-[10px] text-teal-400 hover:text-teal-300 flex items-center gap-1"
+                        onClick={() => handleCopy(progCode)}
+                        className="text-[10px] text-teal-400 hover:text-teal-300 flex items-center gap-1 cursor-pointer"
                       >
                         {copiedCode ? <Check className="h-3 w-3 text-emerald-400" /> : <Copy className="h-3 w-3" />}
                         {copiedCode ? (isTa ? 'நகலெடுக்கப்பட்டது' : 'Copied') : (isTa ? 'நகலெடு' : 'Copy')}
                       </button>
                     </div>
-                    <pre className="mt-1">{ansObj.program_code}</pre>
+                    <pre className="mt-1">{progCode}</pre>
                   </div>
                 )}
               </>
@@ -588,23 +621,23 @@ export const HandwrittenNotebookAnswer: React.FC<HandwrittenNotebookAnswerProps>
 
             {currentPage === 3 && (
               <>
-                {ansObj.numerical_problem && (
+                {numText && (
                   <div>
                     <h5 className="font-bold text-[#065f46] text-base sm:text-lg underline decoration-teal-400 decoration-2 underline-offset-4">
                       5. {isTa ? 'கணக்கீடு & மாதிரி தீர்வு:' : 'Numerical Problem & Derivation:'}
                     </h5>
                     <div className="my-2 p-3 rounded-xl border border-teal-200 bg-teal-50/60 text-[#1F2347] font-medium shadow-2xs leading-[26px]">
-                      {ansObj.numerical_problem}
+                      {numText}
                     </div>
                   </div>
                 )}
-                {ansObj.tradeoffs_complexity && (
+                {tradeoffText && (
                   <div className="pt-2">
                     <h5 className="font-bold text-[#1e3a8a] text-base sm:text-lg underline decoration-rose-300 decoration-2 underline-offset-4">
                       6. {isTa ? 'நன்மைகள், வரம்புகள் & தேர்வு உத்தி:' : 'Advantages & Exam Strategy:'}
                     </h5>
                     <p className="font-medium whitespace-pre-line pt-1 text-[#1F2347]">
-                      {ansObj.tradeoffs_complexity}
+                      {tradeoffText}
                     </p>
                   </div>
                 )}
@@ -614,46 +647,46 @@ export const HandwrittenNotebookAnswer: React.FC<HandwrittenNotebookAnswerProps>
         )}
 
         {/* 8-Mark 2-Page Flow */}
-        {is8Mark && ansObj && (
+        {is8Mark && (
           <div className="space-y-4 animate-fade-in">
             {currentPage === 1 ? (
               <>
-                {ansObj.definition && (
+                {defText && (
                   <div>
                     <h5 className="font-bold text-[#1e3a8a] text-base sm:text-lg underline decoration-blue-300 decoration-2 underline-offset-4">
                       1. {isTa ? 'வரையறை & அடிப்படைக் கருத்து:' : 'Definition & Core Concept:'}
                     </h5>
                     <p className="font-medium whitespace-pre-line pt-1 text-[#1F2347]">
-                      <span className="bg-yellow-200/75 text-[#1F2347] px-1 py-0.5 rounded font-semibold">
-                        {ansObj.definition}
+                      <span className="bg-amber-200/65 text-[#1F2347] px-1.5 py-0.5 rounded font-semibold">
+                        {defText}
                       </span>
                     </p>
                   </div>
                 )}
-                {ansObj.architecture_structure && (
+                {archText && (
                   <div className="pt-2">
                     <h5 className="font-bold text-[#1e3a8a] text-base sm:text-lg underline decoration-indigo-300 decoration-2 underline-offset-4">
                       2. {isTa ? 'கட்டமைப்பு விளக்கம்:' : 'Architecture & Structure:'}
                     </h5>
                     <p className="font-medium whitespace-pre-line pt-1 text-[#1F2347]">
-                      {ansObj.architecture_structure}
+                      {archText}
                     </p>
                   </div>
                 )}
               </>
             ) : (
               <>
-                {ansObj.operations && (
+                {opText && (
                   <div>
                     <h5 className="font-bold text-[#065f46] text-base sm:text-lg underline decoration-emerald-400 decoration-2 underline-offset-4">
                       3. {isTa ? 'செயல்பாடுகள் & ஃபார்முலா:' : 'Core Operations & Formulas:'}
                     </h5>
                     <div className="my-2 p-3 rounded-xl border border-emerald-300 bg-emerald-50/70 text-[#065f46] font-bold shadow-2xs leading-[26px]">
-                      {ansObj.operations}
+                      {opText}
                     </div>
                   </div>
                 )}
-                {ansObj.program_code && ansObj.program_code.trim().length > 5 && (
+                {progCode && progCode.length > 5 && (
                   <div className="my-2 rounded-xl bg-stone-900 p-3 text-emerald-300 font-mono text-xs overflow-x-auto shadow-inner leading-normal font-sans">
                     <div className="flex items-center justify-between pb-1 border-b border-stone-800 text-stone-400">
                       <span className="text-[10px] font-bold text-teal-400 uppercase tracking-wider">
@@ -661,23 +694,23 @@ export const HandwrittenNotebookAnswer: React.FC<HandwrittenNotebookAnswerProps>
                       </span>
                       <button
                         type="button"
-                        onClick={() => handleCopy(ansObj.program_code)}
-                        className="text-[10px] text-teal-400 hover:text-teal-300 flex items-center gap-1"
+                        onClick={() => handleCopy(progCode)}
+                        className="text-[10px] text-teal-400 hover:text-teal-300 flex items-center gap-1 cursor-pointer"
                       >
                         {copiedCode ? <Check className="h-3 w-3 text-emerald-400" /> : <Copy className="h-3 w-3" />}
                         {copiedCode ? (isTa ? 'நகலெடுக்கப்பட்டது' : 'Copied') : (isTa ? 'நகலெடு' : 'Copy')}
                       </button>
                     </div>
-                    <pre className="mt-1">{ansObj.program_code}</pre>
+                    <pre className="mt-1">{progCode}</pre>
                   </div>
                 )}
-                {ansObj.advantages_disadvantages && (
+                {advText && (
                   <div className="pt-2">
                     <h5 className="font-bold text-[#1e3a8a] text-base sm:text-lg underline decoration-rose-300 decoration-2 underline-offset-4">
                       4. {isTa ? 'நன்மைகள் & தேர்வுச் சுருக்கம்:' : 'Advantages & University Summary:'}
                     </h5>
                     <p className="font-medium whitespace-pre-line pt-1 text-[#1F2347]">
-                      {ansObj.advantages_disadvantages}
+                      {advText}
                     </p>
                   </div>
                 )}
@@ -689,34 +722,31 @@ export const HandwrittenNotebookAnswer: React.FC<HandwrittenNotebookAnswerProps>
         {/* 2-Mark or 3-Mark 1-Page Flow */}
         {!is12Mark && !is8Mark && (
           <div className="space-y-3 animate-fade-in">
-            {ansObj ? (
-              <>
-                {ansObj.definition && (
-                  <div>
-                    <h5 className="font-bold text-[#1e3a8a] text-base underline decoration-blue-300 decoration-2 underline-offset-4">
-                      {isTa ? 'வரையறை & விளக்கம்:' : 'Definition & Core Concept:'}
-                    </h5>
-                    <p className="font-medium whitespace-pre-line pt-1 text-[#1F2347]">
-                      <span className="bg-yellow-200/75 text-[#1F2347] px-1 py-0.5 rounded font-semibold">
-                        {ansObj.definition}
-                      </span>
-                    </p>
-                  </div>
-                )}
-                {ansObj.key_points && (
-                  <div className="pt-1">
-                    <h5 className="font-bold text-[#065f46] text-sm underline decoration-emerald-300 decoration-2 underline-offset-4">
-                      {isTa ? 'முக்கிய குறிப்புகள்:' : 'Key Principles:'}
-                    </h5>
-                    <p className="font-medium whitespace-pre-line pt-1 text-[#1F2347]">
-                      {ansObj.key_points}
-                    </p>
-                  </div>
-                )}
-              </>
-            ) : (
+            {defText && (
+              <div>
+                <h5 className="font-bold text-[#1e3a8a] text-base underline decoration-blue-300 decoration-2 underline-offset-4">
+                  {isTa ? 'வரையறை & விளக்கம்:' : 'Definition & Core Concept:'}
+                </h5>
+                <p className="font-medium whitespace-pre-line pt-1 text-[#1F2347]">
+                  <span className="bg-amber-200/65 text-[#1F2347] px-1.5 py-0.5 rounded font-semibold">
+                    {defText}
+                  </span>
+                </p>
+              </div>
+            )}
+            {keyPointsText && (
+              <div className="pt-1">
+                <h5 className="font-bold text-[#065f46] text-sm underline decoration-emerald-300 decoration-2 underline-offset-4">
+                  {isTa ? 'முக்கிய குறிப்புகள்:' : 'Key Principles:'}
+                </h5>
+                <p className="font-medium whitespace-pre-line pt-1 text-[#1F2347]">
+                  {keyPointsText}
+                </p>
+              </div>
+            )}
+            {!defText && !keyPointsText && rawString && (
               <p className="font-medium whitespace-pre-line text-[#1F2347]">
-                <span className="bg-yellow-200/75 text-[#1F2347] px-1 py-0.5 rounded font-semibold">
+                <span className="bg-amber-200/65 text-[#1F2347] px-1.5 py-0.5 rounded font-semibold">
                   {rawString}
                 </span>
               </p>
