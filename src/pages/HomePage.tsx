@@ -609,6 +609,7 @@ const COURSE_CATEGORIES: CourseCategory[] = [
     const [deptSearch, setDeptSearch] = useState('');
     const [showPaymentModal, setShowPaymentModal] = useState(false);
     const [pendingCourseUrl, setPendingCourseUrl] = useState<string>('#/scan');
+    const [kalamImgError, setKalamImgError] = useState(false);
 
     // தற்போதைய மொழிக்குரிய சொற்களஞ்சியத்தைத் தேர்ந்தெடுத்தல்
     const t = translations[language] || translations['en'];
@@ -693,23 +694,41 @@ const COURSE_CATEGORIES: CourseCategory[] = [
           </div>
 
           <div className="relative z-10 flex flex-col md:flex-row items-center gap-4 sm:gap-6">
-            {/* Dr. A.P.J. Abdul Kalam Portrait */}
+            {/* Dr. A.P.J. Abdul Kalam Real Photograph */}
             <div className="flex flex-col items-center shrink-0">
               <div className="relative">
-                <img
-                  src="/kalam.svg"
-                  alt="Dr. A.P.J. Abdul Kalam"
-                  className="h-16 w-16 sm:h-20 sm:w-20 rounded-full object-cover ring-2 ring-amber-400 shadow-lg shadow-amber-500/20 bg-slate-900"
-                  loading="eager"
-                  width="80"
-                  height="80"
-                />
-                <span className="absolute -bottom-1 -right-1 text-xs bg-amber-400 text-slate-950 font-black px-1.5 py-0.2 rounded-full shadow-xs">
+                {!kalamImgError ? (
+                  <img
+                    src="/images/kalam.webp"
+                    srcSet="/images/kalam-160.webp 160w, /images/kalam-320.webp 320w, /images/kalam.webp 320w"
+                    sizes="96px"
+                    alt="Dr. A.P.J. Abdul Kalam"
+                    className="h-24 w-24 rounded-full object-cover ring-3 ring-amber-400 shadow-xl shadow-amber-500/25 bg-slate-900"
+                    style={{ objectPosition: 'center 15%' }}
+                    loading="eager"
+                    // @ts-expect-error fetchpriority is standard in modern HTML
+                    fetchpriority="high"
+                    width="96"
+                    height="96"
+                    onError={() => setKalamImgError(true)}
+                  />
+                ) : (
+                  <div
+                    className="h-24 w-24 rounded-full ring-3 ring-amber-400 bg-gradient-to-br from-amber-500 via-amber-600 to-indigo-900 flex items-center justify-center text-white font-black text-xl shadow-xl shadow-amber-500/25"
+                    aria-label="Dr. A.P.J. Abdul Kalam"
+                  >
+                    APJ
+                  </div>
+                )}
+                <span className="absolute -bottom-1 -right-1 text-xs bg-amber-400 text-slate-950 font-black px-1.5 py-0.5 rounded-full shadow-md">
                   ★
                 </span>
               </div>
-              <p className="text-[10px] text-amber-300 font-bold mt-1.5 text-center whitespace-nowrap">
+              <p className="text-[11px] text-amber-300 font-bold mt-2 text-center whitespace-nowrap">
                 {language === 'ta' ? 'டாக்டர் ஏ.பி.ஜே. கலாம்' : 'Dr. A.P.J. Kalam'}
+              </p>
+              <p className="text-[9px] text-slate-400/80 text-center tracking-tight">
+                Photo: Wikimedia Commons
               </p>
             </div>
 

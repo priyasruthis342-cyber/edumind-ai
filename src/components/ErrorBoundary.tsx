@@ -32,12 +32,45 @@ export class ErrorBoundary extends Component<Props, State> {
     return { hasError: true, error };
   }
 
+  private isChunkError(error: Error | null): boolean {
+    if (!error) return false;
+    const msg = String(error.message || '').toLowerCase();
+    return (
+      error.name === 'ChunkLoadError' ||
+      msg.includes('failed to fetch dynamically imported module') ||
+      msg.includes('loading chunk') ||
+      msg.includes('importing a module script failed') ||
+      msg.includes('error loading dynamically imported module')
+    );
+  }
+
   public componentDidCatch(error: Error, errorInfo: ErrorInfo) {
     // Log clearly to console.error with full component stack
     console.error('🎓 EDU Mind AI Uncaught UI Error caught by ErrorBoundary:');
     console.error('Error Message:', error.message);
     console.error('Error Stack:', error.stack);
     console.error('Component Stack:', errorInfo.componentStack);
+
+    // If chunk-load error, silently trigger immediate cache clear and reload
+    if (this.isChunkError(error)) {
+      const guardKey = 'edumind_global_chunk_guard';
+      const last = parseInt(sessionStorage.getItem(guardKey) || '0', 10);
+      if (Date.now() - last > 30000) {
+        sessionStorage.setItem(guardKey, String(Date.now()));
+        if ('serviceWorker' in navigator) {
+          navigator.serviceWorker.getRegistrations().then((regs) => {
+            for (const r of regs) void r.unregister();
+          }).catch(() => {});
+        }
+        if ('caches' in window) {
+          caches.keys().then((names) => {
+            for (const n of names) void caches.delete(n);
+          }).catch(() => {});
+        }
+        window.location.reload();
+        return;
+      }
+    }
 
     // Send error report asynchronously to backend error telemetry endpoint
     try {
@@ -66,6 +99,16 @@ export class ErrorBoundary extends Component<Props, State> {
     } catch {}
 
     const isLooping = crashCount > MAX_CRASH_ATTEMPTS;
+
+    // Automatic silent recovery on initial uncaught error before full-screen takeover
+    const autoReloadKey = 'edumind_global_auto_reload_attempted';
+    const hasAttempted = sessionStorage.getItem(autoReloadKey) === 'true';
+    if (!hasAttempted && !isLooping) {
+      sessionStorage.setItem(autoReloadKey, 'true');
+      console.warn('Attempting one automatic silent recovery reload...');
+      window.location.reload();
+      return;
+    }
 
     this.setState({
       error,
@@ -151,6 +194,17 @@ export class ErrorBoundary extends Component<Props, State> {
 
   public render() {
     if (this.state.hasError) {
+      if (this.isChunkError(this.state.error)) {
+        return (
+          <div className="min-h-screen bg-slate-50 flex flex-col items-center justify-center p-6 space-y-3">
+            <div className="h-8 w-8 animate-spin rounded-full border-3 border-indigo-600 border-t-transparent" />
+            <p className="text-sm font-semibold text-slate-700 animate-pulse">
+              Updating study session to latest version...
+            </p>
+          </div>
+        );
+      }
+
       if (this.props.fallback) {
         return this.props.fallback;
       }
