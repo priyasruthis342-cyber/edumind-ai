@@ -329,71 +329,7 @@ export function MathStudyPage() {
       </div>
 
       {/* ─────────────────────────────────────────────────────────────
-          2. LANGUAGE SELECTION BAR
-      ───────────────────────────────────────────────────────────── */}
-      <div className="flex flex-wrap items-center justify-between gap-3 p-4 rounded-2xl bg-white border border-slate-200/80 shadow-xs">
-        <div className="flex items-center gap-2">
-          <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
-            {isTamilMode ? 'கற்பித்தல் மொழி:' : 'Teaching Language:'}
-          </span>
-          <div className="flex items-center gap-1.5">
-            <button
-              type="button"
-              onClick={() => {
-                setSelectedLanguage('ta');
-                setLanguage('ta');
-              }}
-              className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-1 ${
-                selectedLanguage === 'ta'
-                  ? 'bg-purple-700 text-white shadow-sm'
-                  : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
-              }`}
-            >
-              <span>தமிழ்</span>
-              {selectedLanguage === 'ta' && <Check className="h-3 w-3 stroke-[3]" />}
-            </button>
-
-            <button
-              type="button"
-              onClick={() => {
-                setSelectedLanguage('en');
-                setLanguage('en');
-              }}
-              className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-1 ${
-                selectedLanguage === 'en'
-                  ? 'bg-purple-700 text-white shadow-sm'
-                  : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
-              }`}
-            >
-              <span>English</span>
-              {selectedLanguage === 'en' && <Check className="h-3 w-3 stroke-[3]" />}
-            </button>
-          </div>
-        </div>
-
-        {/* Dropdown for other Indian languages */}
-        <div className="flex items-center gap-2">
-          <select
-            value={selectedLanguage}
-            onChange={(e) => {
-              const lang = e.target.value;
-              setSelectedLanguage(lang);
-              setLanguage(lang as any);
-            }}
-            className="text-xs font-semibold py-1.5 px-3 bg-slate-50 border border-slate-200 rounded-xl text-slate-700 focus:outline-none focus:ring-2 focus:ring-purple-400 cursor-pointer"
-          >
-            <option value="ta">தமிழ் (Tamil)</option>
-            <option value="en">English</option>
-            <option value="hi">हिन्दी (Hindi)</option>
-            <option value="te">తెలుగు (Telugu)</option>
-            <option value="ml">മലയാളം (Malayalam)</option>
-            <option value="kn">ಕನ್ನಡ (Kannada)</option>
-          </select>
-        </div>
-      </div>
-
-      {/* ─────────────────────────────────────────────────────────────
-          3. TWO DISTINCT UPLOAD BOXES (PROBLEM 2 REQUIREMENT)
+          2. TWO DISTINCT UPLOAD BOXES (PROBLEM 2 REQUIREMENT)
           BOX 1: "Question (required)"
           BOX 2: "My answer (optional)"
       ───────────────────────────────────────────────────────────── */}

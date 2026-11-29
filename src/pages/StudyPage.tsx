@@ -875,67 +875,54 @@ export function StudyPage({ id }: StudyPageProps) {
   return (
     <div className="space-y-8 animate-fade-up pb-16">
 
-      {/* ── Top Header Banner ───────────────────────────────────── */}
-      <div className="rounded-3xl bg-gradient-to-r from-teal-700 via-indigo-800 to-purple-900 p-6 sm:p-8 text-white shadow-xl">
-        <div className="flex flex-wrap items-center justify-between gap-4 mb-3">
-          <div className="flex items-center gap-2 rounded-full bg-white/10 px-4 py-1.5 w-fit text-xs font-bold text-amber-300 backdrop-blur-md">
-            <Sparkles className="h-4 w-4" />
-            {language === 'ta' ? 'பல்கலைக்கழக பாடத்திட்ட பகுப்பாய்வு & தேர்வு வழிகாட்டி' : 'University Syllabus Analysis & Exam Master'}
-          </div>
-
-          <div className="flex items-center gap-3">
-            <a
-              href={`#/theory?scanId=${scan?.id || id}`}
-              className="flex items-center gap-1.5 rounded-full bg-white/20 hover:bg-white/30 px-3.5 py-1 text-xs font-bold text-white transition-all shadow-sm"
-              title="Listen to Theory Audio"
-            >
-              <Volume2 className="h-3.5 w-3.5 text-amber-300" />
-              {language === 'ta' ? 'குரல் பாடம்' : 'Audio Lesson'}
-            </a>
-
-            {/* Bilingual Language Switcher */}
-            <div className="flex items-center gap-1 rounded-full bg-black/20 p-1 backdrop-blur-md border border-white/20">
-              <button
-                onClick={() => setLanguage('en')}
-                className={`rounded-full px-3 py-1 text-xs font-bold transition-all flex items-center gap-1 ${
-                  language === 'en'
-                    ? 'bg-amber-400 text-ink shadow-sm'
-                    : 'text-white/80 hover:text-white'
-                }`}
-              >
-                English
-              </button>
-              <button
-                onClick={() => setLanguage('ta')}
-                className={`rounded-full px-3 py-1 text-xs font-bold transition-all flex items-center gap-1 ${
-                  language === 'ta'
-                    ? 'bg-amber-400 text-ink shadow-sm'
-                    : 'text-white/80 hover:text-white'
-                }`}
-              >
-                <Globe className="h-3.5 w-3.5" /> தமிழ்
-              </button>
-            </div>
-          </div>
+      {/* ── Compact Top Bar (Title & Language Toggle) ───────────────────────────────────── */}
+      <div className="flex flex-wrap items-center justify-between gap-3 p-3.5 sm:p-4 rounded-2xl bg-white border border-slate-200/90 shadow-xs">
+        <div className="flex items-center gap-2 min-w-0">
+          <BookOpen className="h-5 w-5 text-indigo-600 shrink-0" />
+          <h1 className="text-base sm:text-lg font-black text-slate-800 truncate max-w-[200px] sm:max-w-md">
+            {language === 'ta'
+              ? ((geminiData?.chapter_title && geminiData.chapter_title !== 'Syllabus Chapter') ? geminiData.chapter_title : (scan?.chapter_title && scan.chapter_title !== 'Syllabus Chapter' ? scan.chapter_title : 'பாடக் குறிப்புகள் & வினா வங்கி'))
+              : (geminiData?.chapter_title || scan?.chapter_title || scan?.file_name || 'Chapter Study Notes')}
+          </h1>
         </div>
 
-        <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
-          {language === 'ta'
-            ? ((geminiData?.chapter_title && geminiData.chapter_title !== 'Syllabus Chapter') ? geminiData.chapter_title : (scan?.chapter_title && scan.chapter_title !== 'Syllabus Chapter' ? scan.chapter_title : 'பாடத்திட்ட பாடம் & முக்கிய வினாக்கள்'))
-            : (geminiData?.chapter_title || scan?.chapter_title || scan?.file_name || 'Chapter Study & Important Questions')}
-        </h1>
-        <p className="mt-2 text-sm text-teal-100">
-          {language === 'ta'
-            ? 'விரிவான பாடத்திட்ட பகுப்பாய்வு: தேர்ந்தெடுக்கப்பட்ட முக்கிய வினாக்கள், 2-மதிப்பெண் வரையறைகள், 8-மதிப்பெண் கட்டமைப்பு விளக்கங்கள் மற்றும் 12-மதிப்பெண் பல்கலைக்கழக கட்டுரைகள்.'
-            : 'In-depth syllabus breakdown: curated Important Questions, 2-mark definitions, 8-mark structured analysis, and 12-mark university essays.'}
-        </p>
+        <div className="flex items-center gap-2">
+          <a
+            href={`#/theory?scanId=${scan?.id || id}`}
+            className="flex items-center gap-1.5 rounded-xl bg-purple-50 hover:bg-purple-100 text-purple-700 border border-purple-200 px-3 py-1.5 text-xs font-bold transition-all"
+            title="Listen to Theory Audio"
+          >
+            <Volume2 className="h-3.5 w-3.5 text-purple-600" />
+            <span className="hidden xs:inline">{language === 'ta' ? 'குரல் பாடம்' : 'Audio Lesson'}</span>
+          </a>
 
-        {geminiData?.summary && (
-          <div className="mt-4 rounded-2xl bg-white/10 backdrop-blur-md px-5 py-3 text-sm text-teal-50 leading-relaxed border border-white/20">
-            <span className="font-bold text-amber-300">📋 {language === 'ta' ? 'பாடச் சுருக்கம்:' : 'Chapter Summary:'} </span>
-            {geminiData.summary}
+          {/* Bilingual Language Switcher */}
+          <div className="flex items-center gap-1 rounded-xl bg-slate-100 p-1 border border-slate-200">
+            <button
+              type="button"
+              onClick={() => setLanguage('en')}
+              className={`rounded-lg px-2.5 py-1 text-xs font-bold transition-all cursor-pointer ${
+                language === 'en'
+                  ? 'bg-purple-700 text-white shadow-xs'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              English
+            </button>
+            <button
+              type="button"
+              onClick={() => setLanguage('ta')}
+              className={`rounded-lg px-2.5 py-1 text-xs font-bold transition-all cursor-pointer flex items-center gap-1 ${
+                language === 'ta'
+                  ? 'bg-purple-700 text-white shadow-xs'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              <Globe className="h-3 w-3" />
+              <span>தமிழ்</span>
+            </button>
           </div>
-        )}
+        </div>
       </div>
 
       {/* ── Main Workspace Grid (Left: Questions & Quiz | Right: Sticky Sidebar AI Chat) ── */}

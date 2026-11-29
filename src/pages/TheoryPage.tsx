@@ -543,44 +543,40 @@ export function TheoryPage() {
 
   return (
     <div className="space-y-8 animate-fade-up pb-16">
-      {/* Header Banner */}
-      <div className="rounded-3xl bg-gradient-to-r from-purple-800 via-indigo-800 to-teal-700 p-6 sm:p-8 text-white shadow-xl">
-        <div className="flex items-center justify-between flex-wrap gap-4">
-          <div>
-            <div className="flex items-center gap-2 rounded-full bg-white/10 px-4 py-1.5 w-fit text-xs font-bold text-amber-300 backdrop-blur-md mb-3">
-              <Sparkles className="h-4 w-4" /> AI Theory Audio Studio
-            </div>
-            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
-              Theory Audio & Text-to-Speech Lessons
-            </h1>
-            <p className="mt-2 text-sm text-purple-100">
-              Listen to your actual scanned syllabus notes in conversational Tamil or soft English tutor voice.
-            </p>
-          </div>
+      {/* Compact Top Header Bar */}
+      <div className="flex flex-wrap items-center justify-between gap-3 p-3.5 sm:p-4 rounded-2xl bg-white border border-slate-200/90 shadow-xs">
+        <div className="flex items-center gap-2">
+          <Music className="h-5 w-5 text-purple-600" />
+          <h1 className="text-base sm:text-lg font-black text-slate-800">
+            {audioLang === 'ta' ? 'குரல் & கதைப் பாடம்' : 'Theory Audio & Story'}
+          </h1>
+        </div>
 
-          {/* Audio Language Switcher Buttons */}
-          <div className="flex items-center gap-2 bg-black/20 p-1.5 rounded-2xl backdrop-blur-md border border-white/10">
-            <Globe className="h-4 w-4 ml-2 text-amber-300" />
-            <span className="text-xs font-bold px-2 text-stone-200">Audio Voice:</span>
-            <button
-              onClick={() => handleLanguageChange('ta')}
-              className={`px-4 py-1.5 rounded-xl text-xs font-bold transition-all ${audioLang === 'ta'
-                  ? 'bg-amber-400 text-stone-950 shadow-md'
-                  : 'text-white hover:bg-white/10'
-                }`}
-            >
-              தமிழ் (Tamil)
-            </button>
-            <button
-              onClick={() => handleLanguageChange('en')}
-              className={`px-4 py-1.5 rounded-xl text-xs font-bold transition-all ${audioLang === 'en'
-                  ? 'bg-amber-400 text-stone-950 shadow-md'
-                  : 'text-white hover:bg-white/10'
-                }`}
-            >
-              English
-            </button>
-          </div>
+        {/* Compact Audio Voice Language Switcher */}
+        <div className="flex items-center gap-1.5 bg-slate-100 p-1 rounded-xl border border-slate-200">
+          <Globe className="h-3.5 w-3.5 text-slate-500 ml-1.5" />
+          <button
+            type="button"
+            onClick={() => handleLanguageChange('ta')}
+            className={`px-3 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+              audioLang === 'ta'
+                ? 'bg-purple-700 text-white shadow-xs'
+                : 'text-slate-600 hover:text-slate-900'
+            }`}
+          >
+            தமிழ்
+          </button>
+          <button
+            type="button"
+            onClick={() => handleLanguageChange('en')}
+            className={`px-3 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+              audioLang === 'en'
+                ? 'bg-purple-700 text-white shadow-xs'
+                : 'text-slate-600 hover:text-slate-900'
+            }`}
+          >
+            English
+          </button>
         </div>
       </div>
 
@@ -594,7 +590,7 @@ export function TheoryPage() {
 
           {/* Scanned Syllabus Dropdown Selector */}
           {availableScans.length > 0 && (
-            <div className="flex items-center gap-2 bg-stone-100/90 px-3 py-1.5 rounded-xl border border-stone-200 text-xs">
+            <div className="flex flex-wrap items-center gap-2 bg-stone-100/90 px-3 py-1.5 rounded-xl border border-stone-200 text-xs max-w-full">
               <FileCheck className="h-4 w-4 text-teal-700 shrink-0" />
               <label htmlFor="scan-selector" className="font-bold text-stone-700 shrink-0">
                 Active Syllabus:
@@ -603,7 +599,7 @@ export function TheoryPage() {
                 id="scan-selector"
                 value={selectedScanId}
                 onChange={(e) => handleSelectScan(e.target.value)}
-                className="font-medium bg-white border border-stone-300 rounded-lg px-2 py-1 text-ink focus:outline-none focus:ring-1 focus:ring-teal-500"
+                className="font-medium bg-white border border-stone-300 rounded-lg px-2 py-1 text-ink focus:outline-none focus:ring-1 focus:ring-teal-500 truncate max-w-[200px] sm:max-w-xs"
               >
                 <option value="">-- Choose from your scanned notes --</option>
                 {availableScans.map((s) => (
@@ -676,13 +672,13 @@ export function TheoryPage() {
         )}
 
         <div className="space-y-2">
-          <div className="flex items-center justify-between">
-            <label className="text-sm font-semibold text-ink">
-              {audioLang === 'ta' ? 'பாடத்திட்ட உரை' : 'Extracted / Selected Syllabus Text'} ({fileName || (audioLang === 'ta' ? 'கோப்பு தேர்ந்தெடுக்கப்படவில்லை' : 'No file selected')}):
+          <div className="flex flex-wrap items-center justify-between gap-1">
+            <label className="text-xs sm:text-sm font-semibold text-ink truncate max-w-[210px] sm:max-w-md">
+              {audioLang === 'ta' ? 'பாடத்திட்ட உரை' : 'Extracted / Selected Syllabus Text'} ({fileName || (audioLang === 'ta' ? 'கோப்பு இல்லை' : 'No file')}):
             </label>
             {text && (
-              <span className="text-xs text-stone-500 font-medium">
-                {text.length} {audioLang === 'ta' ? 'எழுத்துக்கள் உள்ளன' : 'characters loaded'}
+              <span className="text-[11px] text-stone-500 font-medium shrink-0">
+                {text.length} {audioLang === 'ta' ? 'எழுத்துக்கள் உள்ளன' : 'chars loaded'}
               </span>
             )}
           </div>

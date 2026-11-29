@@ -420,6 +420,12 @@ export interface MathSolveStep {
   speech: string;
   board: string;
   explanation?: string;
+  roughWork?: {
+    operation?: string;
+    expression?: string;
+    detail?: string;
+    result?: string;
+  } | any;
 }
 
 export interface MathSolveUserFeedback {

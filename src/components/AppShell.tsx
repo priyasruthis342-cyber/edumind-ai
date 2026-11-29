@@ -173,24 +173,25 @@ export function AppShell({ children, route }: AppShellProps) {
           </div>
 
           {/* Right Header Controls: Mascot, Streak, Language, Logout */}
-          <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+          <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
             {/* Friendly Mascot Indicator */}
             <div className="hidden lg:flex items-center gap-1.5 px-3 py-1 rounded-full bg-purple-50 border border-purple-200 text-[#2A164D] text-xs font-bold shadow-2xs">
               <span className="text-base animate-bounce">🦉</span>
               <span>{language === 'ta' ? 'அறிவு தோழன்' : 'Arivu Buddy'}</span>
             </div>
 
-            {/* Streak Counter */}
-            <div className="flex items-center gap-1.5 px-2.5 sm:px-3 py-1 rounded-full bg-amber-50 border border-amber-300 text-amber-900 text-xs font-bold shadow-2xs">
-              <Flame className="h-4 w-4 text-[#FF9F43] fill-[#FF9F43] animate-pulse" />
-              <span>{language === 'ta' ? '3 நாள் தொடர்' : '3-Day Streak'}</span>
+            {/* Streak Counter - Compact on mobile */}
+            <div className="flex items-center gap-1 px-2 sm:px-3 py-1 rounded-full bg-amber-50 border border-amber-300 text-amber-900 text-xs font-bold shadow-2xs shrink-0">
+              <Flame className="h-4 w-4 text-[#FF9F43] fill-[#FF9F43] animate-pulse shrink-0" />
+              <span className="hidden sm:inline">{language === 'ta' ? '3 நாள் தொடர்' : '3-Day Streak'}</span>
+              <span className="sm:hidden font-mono font-bold">3</span>
             </div>
 
             <LanguageSelect />
 
             <button
               type="button"
-              className="rounded-xl p-1.5 sm:p-2 text-[#555C82] hover:text-[#1F2347] hover:bg-indigo-50/70 transition-colors"
+              className="rounded-xl p-1 sm:p-2 text-[#555C82] hover:text-[#1F2347] hover:bg-indigo-50/70 transition-colors shrink-0"
               title="Notifications"
             >
               <Bell className="h-4 w-4 sm:h-5 sm:w-5" />
@@ -198,7 +199,7 @@ export function AppShell({ children, route }: AppShellProps) {
 
             <button
               onClick={handleCustomLogout}
-              className="flex items-center gap-1 rounded-xl bg-gradient-to-r from-rose-500 to-pink-500 px-2.5 sm:px-3.5 py-1.5 sm:py-2 text-xs font-bold text-white shadow-sm hover:from-rose-600 hover:to-pink-600 transition-all cursor-pointer"
+              className="flex items-center gap-1 rounded-xl bg-gradient-to-r from-rose-500 to-pink-500 p-1.5 sm:px-3.5 sm:py-2 text-xs font-bold text-white shadow-sm hover:from-rose-600 hover:to-pink-600 transition-all cursor-pointer shrink-0"
               title="Logout"
             >
               <LogOut className="h-3.5 w-3.5 sm:h-4 sm:w-4" />

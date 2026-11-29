@@ -166,7 +166,8 @@ export function MathWhiteboard({
 
   const totalSteps = steps.length;
   const isTamil = language === 'ta';
-  const speechLang = lesson.speechLanguage || (isTamil ? 'ta' : 'en');
+  // Teacher spoken voice is ALWAYS Tamil (ta-IN), regardless of whether question is English or Tamil
+  const speechLang = 'ta';
   const boardLang = lesson.boardLanguage || (isTamil ? 'ta' : 'en');
 
   // Subscribe to Central Audio Controller speaking state
@@ -780,6 +781,9 @@ export function MathWhiteboard({
                   const isStepActive = phase === 'step' && currentStepIndex === idx;
                   const isStepPassed = (phase === 'step' && currentStepIndex > idx) || phase === 'finalAnswer' || idx < maxStepReached;
 
+                  const rough = (step as any)?.roughWork;
+                  const isRoughObj = rough && typeof rough === 'object';
+
                   return (
                     <div
                       key={idx}
@@ -791,9 +795,15 @@ export function MathWhiteboard({
                           : 'bg-stone-50/60 border-stone-200 opacity-60'
                       }`}
                     >
-                      <div className="flex items-center justify-between pb-1">
-                        <span className="font-bold text-amber-950 text-[11px]">
-                          {isTamil ? `• படி ${idx + 1} சுருக்குதல் & குறிப்புகள்:` : `• Step ${idx + 1} Notes:`}
+                      <div className="flex items-center justify-between pb-1 flex-wrap gap-1">
+                        <span className="font-bold text-amber-950 text-[11px] flex items-center gap-1">
+                          <span>•</span>
+                          <span>{isTamil ? `படி ${idx + 1}:` : `Step ${idx + 1}:`}</span>
+                          {isRoughObj && rough.operation && (
+                            <span className="text-[10px] font-semibold bg-amber-200/90 text-amber-900 px-1.5 py-0.5 rounded truncate max-w-[170px]">
+                              {rough.operation}
+                            </span>
+                          )}
                         </span>
                         {isStepActive ? (
                           <span className="text-[10px] font-bold text-amber-800 bg-amber-200/80 px-1.5 py-0.5 rounded">
@@ -803,9 +813,34 @@ export function MathWhiteboard({
                           <span className="text-[10px] text-emerald-700 font-bold">✓</span>
                         ) : null}
                       </div>
-                      <div className="font-mono text-xs text-stone-900 overflow-x-auto">
-                        <RenderMathText text={step.board} />
-                      </div>
+
+                      {/* Explicit step calculation, place values, carries, and intervals */}
+                      {isRoughObj && (rough.detail || rough.expression) ? (
+                        <div className="space-y-1.5 my-1 text-xs font-mono">
+                          {rough.expression && (
+                            <div className="text-[11px] text-stone-700">
+                              <span className="text-[10px] text-stone-500 font-sans mr-1">{isTamil ? 'அமைப்பு:' : 'Expr:'}</span>
+                              <RenderMathText text={rough.expression} />
+                            </div>
+                          )}
+                          {rough.detail && (
+                            <div className="text-amber-950 bg-white/70 p-2 rounded-lg border border-amber-200/80 leading-relaxed overflow-x-auto whitespace-pre-wrap">
+                              <RenderMathText text={rough.detail} />
+                            </div>
+                          )}
+                          {rough.result && (
+                            <div className="text-emerald-800 font-bold flex items-center gap-1 text-[11px]">
+                              <span className="text-[10px] font-sans text-stone-500">{isTamil ? 'முடிவு:' : 'Result:'}</span>
+                              <span>→</span>
+                              <RenderMathText text={rough.result} />
+                            </div>
+                          )}
+                        </div>
+                      ) : (
+                        <div className="font-mono text-xs text-stone-900 overflow-x-auto">
+                          <RenderMathText text={typeof rough === 'string' && rough ? rough : step.board} />
+                        </div>
+                      )}
                     </div>
                   );
                 })}
